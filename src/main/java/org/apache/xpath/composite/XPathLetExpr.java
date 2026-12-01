@@ -46,6 +46,11 @@ import org.apache.xpath.functions.string.FuncConcat;
 import org.apache.xpath.objects.ResultSequence;
 import org.apache.xpath.objects.XMLNodeCursorImpl;
 import org.apache.xpath.objects.XObject;
+import org.apache.xpath.objects.XPathInlineFunction;
+import org.apache.xpath.objects.XPathInlineFunctionParameter;
+import org.apache.xpath.operations.Variable;
+import org.apache.xpath.operations.XPathArrowOp;
+import org.apache.xpath.operations.XPathRange;
 import org.w3c.dom.Node;
 
 import xml.xpath31.processor.types.XSDouble;
@@ -72,6 +77,20 @@ public class XPathLetExpr extends Expression {
      * XPath expression string.
      */
     private String m_returnExprXPathStr = null;
+    
+    /**
+     * Class field, that represent an XPath expression suffix string,
+     * after an XPath 'let' expression, which could possibly be null.
+     * 
+     * For e.g, an XPath expression string,
+     * let $x := 5, $y := 20 * $x return $x, $y
+     * 
+     * is an XPath sequence constructor with following two components,
+     * let $x := 5, $y := 20 * $x return $x
+     * &
+     * $y         
+     */
+    private String m_xpathExprSuffixStr = null;
     
     // Class field, used to resolve variable references
     // within an XPath expression.
@@ -102,6 +121,11 @@ public class XPathLetExpr extends Expression {
     	   for (int idx = 0; idx < size1; idx++) {          
     		   XPathLetExprVarBinding letExprVarBinding = m_letExprVarBindingList.get(idx);
     		   String varName = letExprVarBinding.getVarName();
+    		   
+    		   if (prefixTable != null) {
+    			  varName = XslTransformEvaluationHelper.replaceXmlNsUrisWithPrefixesXPathStr(varName, prefixTable);
+    		   }
+    		   
     		   String varResultXPathExprStr = letExprVarBinding.getXPathExprStr();
     		   
     		   varResultXPathExprStr = StringUtil.xmlNsSeparatorWhitespaceNormalization(varResultXPathExprStr);
@@ -119,12 +143,12 @@ public class XPathLetExpr extends Expression {
 
     		   XObject varBindingEvalResult = null;
 
-    		   Expression expr = letExprVarBindingXPath.getExpression();
+    		   Expression expr1 = letExprVarBindingXPath.getExpression();
 
     		   XPathNamedFunctionReference xpathNamedFuncRef = null;
     		   
-    		   if (expr instanceof XPathSequenceConstructor) {
-    			   XObject xObj = ((XPathSequenceConstructor)expr).execute(xctxt);
+    		   if (expr1 instanceof XPathSequenceConstructor) {
+    			   XObject xObj = ((XPathSequenceConstructor)expr1).execute(xctxt);
     			   
     			   if ((xObj instanceof ResultSequence) && ((ResultSequence)xObj).size() == 1) {
     				   ResultSequence rSeq = (ResultSequence)xObj;
@@ -138,11 +162,15 @@ public class XPathLetExpr extends Expression {
     				   varBindingEvalResult = xObj; 
     			   }
     		   }
-    		   else if (expr instanceof XPathNamedFunctionReference) {
-    			   xpathNamedFuncRef = (XPathNamedFunctionReference)expr; 
+    		   else if (expr1 instanceof XPathNamedFunctionReference) {
+    			   xpathNamedFuncRef = (XPathNamedFunctionReference)expr1; 
+    		   }    		   
+    		   else if (expr1 instanceof Function) {
+    			   varBindingEvalResult = expr1.execute(xctxt);
     		   }
-    		   else if (expr instanceof Function) {
-    			   varBindingEvalResult = expr.execute(xctxt);
+    		   
+    		   if (expr1 instanceof XPathInlineFunction) {
+    			   xpathInlineFunctionTypeCheck(expr1, xctxt, prefixTable, srcLocator);
     		   }
 
     		   if (xpathNamedFuncRef != null) {
@@ -207,12 +235,15 @@ public class XPathLetExpr extends Expression {
     			   }
     			   else if (xpathNamedFuncRef.getXslStylesheetFunction() != null) {
     				   ElemFunction elemFunction = xpathNamedFuncRef.getXslStylesheetFunction();
+    				   
     				   varBindingEvalResult = new XObject(elemFunction);
+    				   
     				   varBindingEvalResult.setXslStylesheetRoot(xpathNamedFuncRef.getXslStylesheetRoot());
     			   }
     			   else if (XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(funcNamespace)) {
     				   XSL3ConstructorOrExtensionFunction funcObj = new XSL3ConstructorOrExtensionFunction(funcNamespace, funcLocalName, null);
     				   funcObj.setArity(new Short[] { funcArity });
+    				   
     				   varBindingEvalResult = new XObject(funcObj);        		  
     			   }
     			   else {
@@ -223,19 +254,19 @@ public class XPathLetExpr extends Expression {
     			   }
     		   }
     		   else if (varBindingEvalResult == null) {
-    			   varBindingEvalResult = letExprVarBindingXPath.execute(xctxt, sourceNode, xctxt.getNamespaceContext());
+    			   varBindingEvalResult = letExprVarBindingXPath.execute(xctxt, sourceNode, xctxt.getNamespaceContext());    			   
     		   }
 
     		   if (varBindingEvalResult == null) {
     			   throw new TransformerException("FODC0005 : An XPath 3.1 'let' expression variable binding value doesn't exist.", srcLocator); 
     		   }
 
-    		   QName qNameVar = new QName(varName);
+    		   QName qNameVar = new QName(varName, xctxt.getNamespaceContext());
     		   
     		   m_xpathVarList.add(qNameVar);    		   
     		   qNameVarList.add(qNameVar);
 
-    		   xpathVarMap.put(new QName(varName), varBindingEvalResult);
+    		   xpathVarMap.put(qNameVar, varBindingEvalResult);
     	   }              
 
     	   if (prefixTable != null) {
@@ -253,7 +284,7 @@ public class XPathLetExpr extends Expression {
     	   
     	   if (evalResult instanceof XMLNodeCursorImpl) {
     		   XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)evalResult;
-    		   DTMCursorIterator iter1 = xmlNodeCursorImpl.iter();
+    		   DTMCursorIterator dtmCursorIterator = xmlNodeCursorImpl.iter();
     		       		   			   
 			   ResultSequence rSeq = new ResultSequence();
 			   
@@ -263,7 +294,7 @@ public class XPathLetExpr extends Expression {
 			   
 			   int count = 0;
     		   
-    		   while ((nextNode = iter1.nextNode()) != DTM.NULL) {
+    		   while ((nextNode = dtmCursorIterator.nextNode()) != DTM.NULL) {
     			   DTM dtm = xctxt.getDTM(nextNode);    			  
     			   String nodeName = dtm.getNodeName(nextNode);
     			   
@@ -320,6 +351,27 @@ public class XPathLetExpr extends Expression {
     		  xpathVarMap.remove(qName);
     	   }
        }
+       
+       if (m_xpathExprSuffixStr != null) {
+    	   if (prefixTable != null) {
+    		   m_xpathExprSuffixStr = XslTransformEvaluationHelper.replaceXmlNsUrisWithPrefixesXPathStr(m_xpathExprSuffixStr, 
+    				   																								        prefixTable);
+    	   }
+
+    	   XPath xpathExprSuffix = new XPath(m_xpathExprSuffixStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);
+
+    	   if (m_vars != null) {
+    		   xpathExprSuffix.fixupVariables(m_vars, m_globals_size);
+    	   }
+
+    	   XObject xObj = xpathExprSuffix.execute(xctxt, sourceNode, xctxt.getNamespaceContext());
+    	   
+    	   ResultSequence rSeq = new ResultSequence();
+    	   rSeq.add(evalResult);
+    	   rSeq.add(xObj);
+    	   
+    	   return rSeq;
+       }
         
        return evalResult;       
     }
@@ -355,5 +407,79 @@ public class XPathLetExpr extends Expression {
     public void setReturnExprXPathStr(String returnExprXPathStr) {
         this.m_returnExprXPathStr = returnExprXPathStr;
     }
+    
+    /**
+     * Method definition, to do XPath 3.1 'inline function' 
+     * expression body type checking. This method does little
+     * bit of XPath expression type checking.
+     * 
+     * @param expr1                        An XPath 3.1 'inline function' 
+     *                                     expression body's compiled expression.
+     * @param xctxt                        An XPath context object instance
+     * @param prefixTable                  An XSL namespace prefix table, object
+     *                                     instance
+     * @param srcLocator                   An XSL SourceLocator object instance 
+     * @throws TransformerException
+     */
+    private void xpathInlineFunctionTypeCheck(Expression expr1, XPathContext xctxt, List<XMLNSDecl> prefixTable, 
+    		                                                                                       SourceLocator srcLocator) throws TransformerException {
+
+    	XPathInlineFunction xpathInlineFunction = (XPathInlineFunction)expr1;
+    	String xpathInlineFuncBodyStr = xpathInlineFunction.getFuncBodyXPathExprStr();
+    	
+    	xpathInlineFuncBodyStr = XslTransformEvaluationHelper.replaceXmlNsUrisWithPrefixesXPathStr(xpathInlineFuncBodyStr, prefixTable);
+
+    	XPath xpathObj = new XPath(xpathInlineFuncBodyStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);
+
+    	if (m_vars != null) {
+    		xpathObj.fixupVariables(m_vars, m_globals_size);
+    	}
+
+    	Expression expr2 = xpathObj.getExpression();
+
+    	if (expr2 instanceof XPathRange) {
+    		XPathRange xpathRange = (XPathRange)expr2;
+    		Expression expr_a = xpathRange.getLeftOperand();
+    		Expression expr_b = xpathRange.getRightOperand();
+
+    		String str1 = null;
+
+    		if (expr_a instanceof Variable) {
+    			str1 = (((Variable)expr_a).getQName()).getLocalName(); 
+    		}
+
+    		if (expr_b instanceof Variable) {
+    			str1 = (((Variable)expr_b).getQName()).getLocalName();
+    		}
+
+    		List<XPathInlineFunctionParameter> list1 = xpathInlineFunction.getFuncParamList();
+    		int size2 = list1.size();
+
+    		for (int idx2 = 0; idx2 < size2; idx2++) {
+    			XPathInlineFunctionParameter xpathInlineFuncParam = list1.get(idx2);
+    			String paramName = xpathInlineFuncParam.getParamName();
+    			XPathSequenceType paramType = xpathInlineFuncParam.getParamType();
+
+    			if ((str1 != null) && str1.equals(paramName)) {
+    				int xsTypeId = paramType.getBuiltInSequenceType();
+
+    				if ((xsTypeId == XPathSequenceTypeSupport.XS_DOUBLE) || 
+    						                                            (xsTypeId == XPathSequenceTypeSupport.XS_FLOAT)) {
+    					throw new TransformerException("XPTY0004 : An XPath 3.1 range 'to' operator's operand cannot be with XML Schema "
+																							    							            + "type 'double'/'float'. The required XML schema "
+																							    							            + "type is 'integer'.", srcLocator); 
+    				}
+    			}
+    		}
+    	}
+    }
+
+    public String getXPathExprSuffixStr() {
+    	return m_xpathExprSuffixStr;
+    }
+
+	public void setXPathExprSuffixStr(String str1) {
+		this.m_xpathExprSuffixStr = str1;		
+	}
 
 }

@@ -54,6 +54,7 @@ import org.apache.xpath.composite.XPathIdentityExpr;
 import org.apache.xpath.composite.XPathLetExpr;
 import org.apache.xpath.composite.XPathSequenceBinaryOp;
 import org.apache.xpath.composite.XPathSequenceConstructor;
+import org.apache.xpath.composite.XPathSequenceTypeExpr;
 import org.apache.xpath.functions.FuncArgPlaceholder;
 import org.apache.xpath.functions.FuncExtFunctionAvailable;
 import org.apache.xpath.functions.Function;
@@ -72,12 +73,12 @@ import org.apache.xpath.operations.CastAs;
 import org.apache.xpath.operations.CastableAs;
 import org.apache.xpath.operations.Div;
 import org.apache.xpath.operations.Equals;
-import org.apache.xpath.operations.Except;
+import org.apache.xpath.operations.XPathExceptImpl1;
 import org.apache.xpath.operations.Gt;
 import org.apache.xpath.operations.Gte;
 import org.apache.xpath.operations.IDiv;
 import org.apache.xpath.operations.InstanceOf;
-import org.apache.xpath.operations.Intersect;
+import org.apache.xpath.operations.XPathIntersectImpl1;
 import org.apache.xpath.operations.Lt;
 import org.apache.xpath.operations.Lte;
 import org.apache.xpath.operations.Minus;
@@ -91,7 +92,6 @@ import org.apache.xpath.operations.NotEquals;
 import org.apache.xpath.operations.Or;
 import org.apache.xpath.operations.Plus;
 import org.apache.xpath.operations.Pos;
-import org.apache.xpath.operations.Range;
 import org.apache.xpath.operations.StrConcat;
 import org.apache.xpath.operations.TreatAs;
 import org.apache.xpath.operations.Variable;
@@ -102,12 +102,13 @@ import org.apache.xpath.operations.VcLe;
 import org.apache.xpath.operations.VcLt;
 import org.apache.xpath.operations.VcNotEquals;
 import org.apache.xpath.operations.XPathArrowOp;
-import org.apache.xpath.operations.XPathExcept;
-import org.apache.xpath.operations.XPathIntersect;
+import org.apache.xpath.operations.XPathExceptImpl2;
+import org.apache.xpath.operations.XPathIntersectImpl2;
 import org.apache.xpath.operations.XPathOperator;
+import org.apache.xpath.operations.XPathRange;
 import org.apache.xpath.operations.XPathSimpleMapOperator;
 import org.apache.xpath.operations.XPathUnaryOperator;
-import org.apache.xpath.operations.XPathUnion;
+import org.apache.xpath.operations.XPathUnionImpl;
 import org.apache.xpath.patterns.FunctionPattern;
 import org.apache.xpath.patterns.NodeTest;
 import org.apache.xpath.patterns.StepPattern;
@@ -368,7 +369,10 @@ public class Compiler extends XPathOpMap
         
     	expr = xpathIdentityExpr;
         
-        break;  
+        break;
+    case OpCodes.XPath3OpCodes.OP_XPATH3_STEP_EXPR1:
+        expr = XPathParser.m_xpath3_step_expr;
+        break;
     case OpCodes.OP_QUO:
       if (!m_xpath_ignore_compile_err) {
          error(XPATHErrorResources.ER_UNKNOWN_OPCODE, new Object[]{ m_currentPattern, "quo" });
@@ -898,8 +902,14 @@ public class Compiler extends XPathOpMap
    * @throws TransformerException if a error occurs creating the Expression.
    */
   Expression sequenceTypeExpr(int opPos) throws TransformerException
-  {
-      return XPathParser.m_xpathSequenceTypeExpr;
+  {	  	  
+	  /*XPathSequenceTypeExpr result = (XPathParser.m_xpathSequenceTypeExprList).get(0);
+	  
+	  (XPathParser.m_xpathSequenceTypeExprList).remove(0);
+	  
+	  return result;*/
+	  
+	  return XPathParser.m_xpathSequenceTypeExpr; 
   }
   
   /**
@@ -999,13 +1009,13 @@ public class Compiler extends XPathOpMap
    * 
    * @param opPos The current position in the m_opMap array
    * 
-   * @return reference to {@link org.apache.xpath.operations.Range} instance.
+   * @return reference to {@link org.apache.xpath.operations.XPathRange} instance.
    * 
    * @throws TransformerException if a error occurs creating the Expression.
    */
   protected Expression range(int opPos) throws TransformerException
   {
-    return compileXPathOperator(new Range(), opPos);   
+    return compileXPathOperator(new XPathRange(), opPos);   
   }
   
   /**
@@ -1345,7 +1355,7 @@ public class Compiler extends XPathOpMap
 				  XPathParser.m_xpath_union_lstr = null;
 				  XPathParser.m_xpath_union_rstr = null;
 
-				  return new XPathUnion(lStr, rStr);
+				  return new XPathUnionImpl(lStr, rStr);
 			  }
 			  else {
 				  String errMesg = ex.getMessage();
@@ -1405,7 +1415,7 @@ public class Compiler extends XPathOpMap
 	  }
 	  
 	  try {
-	     result = compileXPathOperator(new Intersect(), opPos);
+	     result = compileXPathOperator(new XPathIntersectImpl1(), opPos);
 	  }
 	  catch (Exception ex) {
 		  /**
@@ -1422,7 +1432,7 @@ public class Compiler extends XPathOpMap
 				  XPathParser.m_xpath_intersect_lstr = null;
 				  XPathParser.m_xpath_intersect_rstr = null;
 
-				  return new XPathIntersect(lStr, rStr);
+				  return new XPathIntersectImpl2(lStr, rStr);
 			  }
 			  else {
 				  String errMesg = ex.getMessage();
@@ -1483,7 +1493,7 @@ public class Compiler extends XPathOpMap
 	  }
 	  
 	  try {
-	     result = compileXPathOperator(new Except(), opPos);
+	     result = compileXPathOperator(new XPathExceptImpl1(), opPos);
 	  }
 	  catch (Exception ex) {
 		  /**
@@ -1500,7 +1510,7 @@ public class Compiler extends XPathOpMap
 				  XPathParser.m_xpath_except_lstr = null;
 				  XPathParser.m_xpath_except_rstr = null;
 
-				  return new XPathExcept(lStr, rStr);
+				  return new XPathExceptImpl2(lStr, rStr);
 			  }
 			  else {
 				  String errMesg = ex.getMessage();

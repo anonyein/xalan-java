@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><testrun dateTime="2026-08-17T10:33:42Z" fail="54" name="prod-InstanceofExpr" pass="219" run="273" statusUnknown="0">
+<?xml version="1.0" encoding="UTF-8"?><testrun dateTime="2026-11-27T14:37:56Z" fail="21" name="prod-InstanceofExpr" pass="252" run="273" statusUnknown="0">
    <testResult status="pass" testName="instanceof1"/>
    <testResult status="pass" testName="instanceof2"/>
    <testResult status="pass" testName="instanceof3"/>
@@ -51,7 +51,7 @@
    <testResult status="pass" testName="instanceof50"/>
    <testResult status="pass" testName="instanceof51"/>
    <testResult status="pass" testName="instanceof52"/>
-   <testResult status="fail" testName="instanceof53"/>
+   <testResult status="pass" testName="instanceof53"/>
    <testResult status="pass" testName="instanceof54"/>
    <testResult status="pass" testName="instanceof55"/>
    <testResult status="pass" testName="instanceof56"/>
@@ -62,7 +62,7 @@
    <testResult status="pass" testName="instanceof61"/>
    <testResult status="pass" testName="instanceof62"/>
    <testResult status="pass" testName="instanceof63"/>
-   <testResult status="fail" testName="instanceof64"/>
+   <testResult status="pass" testName="instanceof64"/>
    <testResult status="pass" testName="instanceof65"/>
    <testResult status="pass" testName="instanceof66"/>
    <testResult status="pass" testName="instanceof67"/>
@@ -92,7 +92,7 @@
    <testResult status="pass" testName="instanceof91"/>
    <testResult status="pass" testName="instanceof92"/>
    <testResult status="pass" testName="instanceof93"/>
-   <testResult status="fail" testName="instanceof94"/>
+   <testResult status="pass" testName="instanceof94"/>
    <testResult status="pass" testName="instanceof95"/>
    <testResult status="pass" testName="instanceof96"/>
    <testResult status="pass" testName="instanceof97"/>
@@ -103,29 +103,29 @@
    <testResult status="pass" testName="instanceof102"/>
    <testResult status="pass" testName="instanceof103"/>
    <testResult status="pass" testName="instanceof104"/>
-   <testResult status="fail" testName="instanceof105"/>
+   <testResult status="pass" testName="instanceof105"/>
    <testResult status="pass" testName="instanceof106"/>
    <testResult status="pass" testName="instanceof107"/>
    <testResult status="pass" testName="instanceof108"/>
    <testResult status="pass" testName="instanceof109"/>
    <testResult status="pass" testName="instanceof110"/>
    <testResult status="pass" testName="instanceof111"/>
-   <testResult status="fail" testName="instanceof121"/>
-   <testResult status="fail" testName="instanceof122"/>
-   <testResult status="fail" testName="instanceof123"/>
-   <testResult status="fail" testName="instanceof124"/>
-   <testResult status="fail" testName="instanceof125"/>
-   <testResult status="fail" testName="instanceof126"/>
-   <testResult status="fail" testName="instanceof127"/>
-   <testResult status="fail" testName="instanceof128"/>
-   <testResult status="fail" testName="instanceof129"/>
-   <testResult status="fail" testName="instanceof130"/>
-   <testResult status="fail" testName="instanceof131"/>
+   <testResult status="pass" testName="instanceof121"/>
+   <testResult status="pass" testName="instanceof122"/>
+   <testResult status="pass" testName="instanceof123"/>
+   <testResult status="pass" testName="instanceof124"/>
+   <testResult status="pass" testName="instanceof125"/>
+   <testResult status="pass" testName="instanceof126"/>
+   <testResult status="pass" testName="instanceof127"/>
+   <testResult status="pass" testName="instanceof128"/>
+   <testResult status="pass" testName="instanceof129"/>
+   <testResult status="pass" testName="instanceof130"/>
+   <testResult status="pass" testName="instanceof131"/>
    <testResult status="fail" testName="instanceof132"/>
    <testResult status="fail" testName="instanceof133"/>
    <testResult status="fail" testName="instanceof134"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-1"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-2"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-1"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-2"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-3"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-4"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-5"/>
@@ -140,16 +140,16 @@
    <testResult status="pass" testName="K-SeqExprInstanceOf-14"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-15"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-16"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-17"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-17"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-18"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-19"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-20"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-21"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-20"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-21"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-22"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-23"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-24"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-25"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-26"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-25"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-26"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-27"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-28"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-29"/>
@@ -164,12 +164,12 @@
    <testResult status="fail" testName="K-SeqExprInstanceOf-38"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-39"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-40"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-41"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-42"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-43"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-44"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-45"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-46"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-41"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-42"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-43"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-44"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-45"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-46"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-47"/>
    <testResult status="fail" testName="K-SeqExprInstanceOf-48"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-49"/>
@@ -182,11 +182,11 @@
    <testResult status="pass" testName="K-SeqExprInstanceOf-56"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-57"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-58"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-59"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-60"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-61"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-62"/>
-   <testResult status="fail" testName="K-SeqExprInstanceOf-63"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-59"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-60"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-61"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-62"/>
+   <testResult status="pass" testName="K-SeqExprInstanceOf-63"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-64"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-65"/>
    <testResult status="pass" testName="K-SeqExprInstanceOf-66"/>

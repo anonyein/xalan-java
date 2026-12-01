@@ -15,9 +15,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/*
- * $Id$
- */
 package org.apache.xpath.functions;
 
 import org.apache.xalan.res.XSLMessages;
@@ -63,6 +60,8 @@ public abstract class Function extends Expression
 
    protected int m_max_arity = -1;
    
+   protected String m_return_seq_type_str = null;
+   
    // This class field represents, function call's 
    // run-time argument count.
    protected int m_arg_count = -1;
@@ -78,6 +77,8 @@ public abstract class Function extends Expression
     * returns an xdm map.
     */   
    private String m_func_lookup_arg = null;
+   
+   private boolean m_isFuncArgPlaceholder = false;
 
    /**
    * Set an argument expression for a function.  This method is called by the 
@@ -241,6 +242,22 @@ public abstract class Function extends Expression
 
   public void setFuncLookupArg(String funcLookupStr) {
 	  this.m_func_lookup_arg = funcLookupStr;
+  }
+
+  public String getReturnSeqTypeStr() {
+	  return m_return_seq_type_str;
+  }
+
+  public void setReturnSeqTypeStr(String returnSeqTypeStr) {
+	  this.m_return_seq_type_str = returnSeqTypeStr;
+  }
+
+  public boolean isFuncArgPlaceholder() {
+	  return m_isFuncArgPlaceholder;
+  }
+
+  public void setIsFuncArgPlaceholder(boolean isFuncArgPlaceholder) {
+	  this.m_isFuncArgPlaceholder = isFuncArgPlaceholder;
   }
   
 }

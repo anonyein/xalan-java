@@ -98,6 +98,13 @@ public class XMLNodeCursorImpl extends NodeCursor
    * this node's conformance with the sequence type kind test.
    */
   private static XPathSequenceTypeKindTest m_seqTypeKindTest = null;
+  
+  /**
+   * A possible xdm type annotation for this xdm node, represented by 
+   * this integer value (specific to Xalan-J XSL 3 processor) referring 
+   * to a xdm sequence type.
+   */
+  private static int m_xdm_type_id = XObject.CLASS_UNKNOWN;
 
   /**
    * Construct a XMLNodeCursorImpl object.
@@ -1047,6 +1054,14 @@ public class XMLNodeCursorImpl extends NodeCursor
   
   public XPathSequenceTypeKindTest getSeqTypeKindTest() {
 	 return m_seqTypeKindTest; 
+  }
+  
+  public int getXdmTypeId() {
+	 return m_xdm_type_id;  
+  }
+
+  public void setXdmTypeId(int xdmTypeId) {
+	 this.m_xdm_type_id = xdmTypeId; 
   }
   
 }

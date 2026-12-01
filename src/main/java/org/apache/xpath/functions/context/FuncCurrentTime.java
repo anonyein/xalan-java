@@ -57,12 +57,16 @@ public class FuncCurrentTime extends Function {
 	 *
 	 * @throws javax.xml.transform.TransformerException
 	 */
-	public XObject execute(XPathContext xctxt) throws javax.xml.transform.TransformerException {    
+	public XObject execute(XPathContext xctxt) throws javax.xml.transform.TransformerException {
+		
+		XObject result = null;		
 
-		XSTime xsCurrentTime = new XSTime(xctxt.getCurrentDateTime(), xctxt.getTimezone());
+		XSTime xsCurrentTime = XSTime.parseTime(xctxt.getCurrentTimeStr());		
 		xsCurrentTime.setPopulatedFromFnCurrentTime(true);
+		
+		result = xsCurrentTime; 
 
-		return xsCurrentTime;
+		return result;
 	}
 
 	/**

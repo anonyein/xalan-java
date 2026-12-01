@@ -747,7 +747,11 @@ public class W3CXPath3TestsUtil extends XslTransformTestsUtil {
 										}
 
 										if (xpathObj != null) {																																												
-											xpathResultObj = xpathObj.execute(xctxt, sourceNode, xmlNsPrefixResolver);											
+											xpathResultObj = xpathObj.execute(xctxt, sourceNode, xmlNsPrefixResolver);
+											
+											if (xpathResultObj instanceof XNumber) {
+											   xpathResultObj = XslTransformEvaluationHelper.getXNumberNormalizedValue((XNumber)xpathResultObj);
+											}
 																						
 											Expression expr1 = xpathObj.getExpression();
 											expr1.resetXPathVarList();																						
@@ -1461,6 +1465,9 @@ public class W3CXPath3TestsUtil extends XslTransformTestsUtil {
 															XPath xpathObj = new XPath(expectedResultStr2, null, xctxt.getNamespaceContext(), XPath.SELECT, null);
 
 															xpathExpectedObj = xpathObj.execute(xctxt, DTM.NULL, xmlNsPrefixResolver);
+														}
+														catch (TransformerException ex) {
+															int ii = 0;
 														}
 														finally {
 															xpathVarMap.remove(new QName(RESULT));

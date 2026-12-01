@@ -65,7 +65,7 @@ import org.apache.xpath.functions.XPathDynamicFunctionCall;
 import org.apache.xpath.functions.XSL3ConstructorOrExtensionFunction;
 import org.apache.xpath.functions.XSL3FunctionService;
 import org.apache.xpath.functions.XSLFunctionBuilder;
-import org.apache.xpath.objects.ElemFunctionItem;
+import org.apache.xpath.objects.XPath3FunctionItem;
 import org.apache.xpath.objects.ResultSequence;
 import org.apache.xpath.objects.XBoolean;
 import org.apache.xpath.objects.XBooleanStatic;
@@ -83,10 +83,10 @@ import org.apache.xpath.objects.XdmAttributeItem;
 import org.apache.xpath.objects.XdmCommentItem;
 import org.apache.xpath.objects.XdmNamespaceItem;
 import org.apache.xpath.objects.XdmProcessingInstructionItem;
-import org.apache.xpath.operations.Range;
 import org.apache.xpath.operations.Variable;
 import org.apache.xpath.operations.XPathArrowOp;
 import org.apache.xpath.operations.XPathOperator;
+import org.apache.xpath.operations.XPathRange;
 import org.apache.xpath.operations.XPathSimpleMapOperator;
 import org.apache.xpath.operations.XPathUnaryOperator;
 import org.apache.xpath.patterns.NodeTest;
@@ -669,7 +669,7 @@ public class ElemVariable extends ElemTemplateElement
              
             return evalResult;
         }
-        else if ((selectExpression instanceof Range) || (selectExpression instanceof XPathArrowOp)) {
+        else if ((selectExpression instanceof XPathRange) || (selectExpression instanceof XPathArrowOp)) {
             XObject evalResult = selectExpression.execute(xctxt);
             
             if (m_asAttr != null) {
@@ -684,12 +684,46 @@ public class ElemVariable extends ElemTemplateElement
         }
         else if (selectExpression instanceof XPathOperator) {
         	XPathOperator xpathOp = (XPathOperator)selectExpression;            
-            XObject leftOperand = (xpathOp.getLeftOperand()).execute(xctxt);
-            XObject rightOperand = (xpathOp.getRightOperand()).execute(xctxt);
+        	
+        	XObject xObj1 = null;
+        	XObject xObj2 = null;
+        	
+        	Expression expr1 = xpathOp.getLeftOperand();
+        	Expression expr2 = xpathOp.getRightOperand();
+
+        	if (expr1 instanceof SelfIteratorNoPredicate) {
+        		XObject contextItem = xctxt.getXPath3ContextItem();
+
+        		if (contextItem != null) {
+        			xObj1 = contextItem;  
+        		}
+        		else {
+        			xObj1 = expr1.execute(xctxt); 
+        		}
+        	}
+        	else {  
+        		xObj1 = expr1.execute(xctxt);
+        	}
+        	
+        	if (expr2 instanceof SelfIteratorNoPredicate) {
+        		XObject contextItem = xctxt.getXPath3ContextItem();
+
+        		if (contextItem != null) {
+        			xObj2 = contextItem;  
+        		}
+        		else {
+        			xObj2 = expr2.execute(xctxt); 
+        		}
+        	}
+        	else {  
+        		xObj2 = expr2.execute(xctxt);
+        	}
             
             XObject evalResult = null;
+            
             try {
-               evalResult = xpathOp.operate(leftOperand, rightOperand);
+               evalResult = xpathOp.operate(xObj1, xObj2);
+               
                if (evalResult == null) {
             	  evalResult = xpathOp.execute(xctxt);   
                }
@@ -904,7 +938,7 @@ public class ElemVariable extends ElemTemplateElement
     					}
     					
     					if (elemFunction != null) {
-    	    				ElemFunctionItem elemFuncObj = new ElemFunctionItem(elemFunction);
+    	    				XPath3FunctionItem elemFuncObj = new XPath3FunctionItem(elemFunction);
 
     	    				return elemFuncObj; 
     	    			}
@@ -1386,7 +1420,8 @@ public class ElemVariable extends ElemTemplateElement
     }
     
     if (m_asAttr != null) {    	
-    	var = getXslVariableResultWithAsAttribute(var, xctxt, srcLocator, selectExpression, m_asAttr, m_xpath_default_namespace);
+    	var = getXslVariableResultWithAsAttribute(var, xctxt, srcLocator, selectExpression, 
+    			                                                                         m_asAttr, m_xpath_default_namespace);    	
     }
         
     return var;
@@ -1682,7 +1717,7 @@ public class ElemVariable extends ElemTemplateElement
 		if (seqTypeKindTest != null) {
 			seqTypeKindVal = seqTypeKindTest.getKindVal();    		
 			if ((seqTypeKindVal == XPathSequenceTypeSupport.DOCUMENT_KIND) && ((seqTypeOccrIndicator == XPathSequenceTypeSupport.OccurrenceIndicator.ZERO_OR_ONE) || 
-				                                                          (seqTypeOccrIndicator == XPathSequenceTypeSupport.OccurrenceIndicator.ZERO_OR_MANY))) {
+				                                                             (seqTypeOccrIndicator == XPathSequenceTypeSupport.OccurrenceIndicator.ZERO_OR_MANY))) {
 				if (var.equals(XString.EMPTYSTRING)) {
 				   result = var;
 					
@@ -2651,7 +2686,7 @@ public class ElemVariable extends ElemTemplateElement
     				// No op
     			}
     			else if ((expr1 instanceof LocPathIterator) || (expr1 instanceof XPathSequenceConstructor) 
-    					                                                           || (expr1 instanceof ResultSequence) || (expr1 instanceof Range)) {
+    					                                                           || (expr1 instanceof ResultSequence) || (expr1 instanceof XPathRange)) {
     				// No op
     			}
     			else if (expr1 instanceof XPathOperator) {

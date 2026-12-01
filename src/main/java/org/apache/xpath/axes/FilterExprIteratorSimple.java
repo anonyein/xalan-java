@@ -144,20 +144,28 @@ public class FilterExprIteratorSimple extends LocPathIterator
 			  vars.setStackFrame(stackFrame);
 
 			  XObject exprEvalResult = expr.execute(xctxt);
+			  
 			  Object obj1 = null;
 			  
 			  if (exprEvalResult instanceof ResultSequence) {
 				  if (XslTransformEvaluationHelper.isXdmSequenceContainsAtomicValues((ResultSequence)exprEvalResult)) {
 					  DTMManager dtmManager = xctxt.getDTMManager();
+					  
 					  DTM dtm = dtmManager.getXmlDTMTreeFromResultSequence((ResultSequence)exprEvalResult);
+					  
 					  int docNodeHandle = dtm.getDocument();
 					  int docElemHandle = dtm.getFirstChild(docNodeHandle);
 					  int nextNode = dtm.getFirstChild(docElemHandle);
+					  
 					  List<Integer> nodeHandleList = new ArrayList<Integer>();
+					  
 					  while (nextNode != DTM.NULL) {
 						  nodeHandleList.add(nextNode);        	   
+						  
 						  XMLNodeCursorImpl xmlNodeCursorImpl = new XMLNodeCursorImpl(nextNode, xctxt);
+						  
 						  xmlNodeCursorImpl.setIsTransformedAtomicValue(true);         	  
+						  
 						  nextNode = dtm.getNextSibling(nextNode);        	   
 					  }
 
@@ -165,8 +173,11 @@ public class FilterExprIteratorSimple extends LocPathIterator
 				  }
 				  else if (XslTransformEvaluationHelper.isSequenceContainsAllXdmNodes((ResultSequence)exprEvalResult)) {
 					  ResultSequence rSeq = (ResultSequence)exprEvalResult;
+					  
 					  int rSeqLength = rSeq.size();
+					  
 					  List<Integer> nodeHandleList = new ArrayList<Integer>();
+					  
 					  for (int idx = 0; idx < rSeqLength; idx++) {
 						  XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)(rSeq.item(idx));
 						  int nodeHandle = (xmlNodeCursorImpl.iter()).nextNode();
@@ -177,12 +188,18 @@ public class FilterExprIteratorSimple extends LocPathIterator
 				  }
 				  else {        		
 					  DTMManager dtmManager = xctxt.getDTMManager();        		
+					  
 					  ResultSequence rSeq = (ResultSequence)exprEvalResult;
+					  
 					  int rSeqLength = rSeq.size();
+					  
 					  List<Integer> nodeHandleList = new ArrayList<Integer>();
+					  
 					  boolean isSeqNodeAndAtomicValues = true;
+					  
 					  for (int idx = 0; idx < rSeqLength; idx++) {
 						  XObject xObj = rSeq.item(idx);
+						  
 						  if (xObj instanceof XMLNodeCursorImpl) {
 							  int nodeHandle = (((XMLNodeCursorImpl)xObj).iter()).nextNode();
 							  nodeHandleList.add(Integer.valueOf(nodeHandle)); 
@@ -198,8 +215,11 @@ public class FilterExprIteratorSimple extends LocPathIterator
 
 							  int docNodeHandle = dtm.getDocument();
 							  int docElemNodeHandle = dtm.getFirstChild(docNodeHandle);
+							  
 							  int node = dtm.getFirstChild(docElemNodeHandle);
+							  
 							  int textNodeHandle = dtm.getFirstChild(node);
+							  
 							  nodeHandleList.add(Integer.valueOf(textNodeHandle)); 
 						  }
 						  else {
@@ -219,6 +239,50 @@ public class FilterExprIteratorSimple extends LocPathIterator
 					  }
 				  }
 			  }
+			  else if ((exprEvalResult instanceof XString) || (exprEvalResult instanceof XNumber) || 
+					                                          (exprEvalResult instanceof XBoolean) || 
+					                                          (exprEvalResult instanceof XBooleanStatic) || 
+					                                          (exprEvalResult instanceof XSAnyAtomicType)) {
+				  DTMManager dtmManager = xctxt.getDTMManager();
+				  
+				  ResultSequence rSeq1 = new ResultSequence();
+				  rSeq1.add(exprEvalResult);
+				  
+				  List<Integer> nodeHandleList = new ArrayList<Integer>();
+
+				  // XSL transform of an xdm atomic value to a wrapper text node
+				  DTM dtm = dtmManager.getXmlDTMTreeFromResultSequence(rSeq1);        				
+
+				  int docNodeHandle = dtm.getDocument();
+				  int docElemNodeHandle = dtm.getFirstChild(docNodeHandle);
+				  
+				  int node = dtm.getFirstChild(docElemNodeHandle);
+				  
+				  int textNodeHandle = dtm.getFirstChild(node);
+				  
+				  nodeHandleList.add(Integer.valueOf(textNodeHandle));
+				  
+				  int node2 = dtm.getNextSibling(textNodeHandle);
+				  
+				  Node node1 = null;
+				  
+				  int xdmTypeId = XObject.CLASS_UNKNOWN;
+				  
+				  if ((node2 != DTM.NULL) && (dtm.getNodeType(node2) == DTM.COMMENT_NODE)) {
+				     node1 = dtm.getNode(node2);
+				     
+				     String str1 = node1.getNodeValue();
+				     String[] strArray = str1.split(":");
+				     
+				     xdmTypeId = Integer.valueOf((strArray[1]).trim());
+				  }
+				  
+				  result = new XMLNodeCursorImpl(nodeHandleList, xctxt);
+				  
+				  if (xdmTypeId != XObject.CLASS_UNKNOWN) {
+					 result.setXdmTypeId(xdmTypeId); 
+				  }
+			  }
 			  else {
 				  obj1 = exprEvalResult.object();	
 			  }
@@ -226,7 +290,9 @@ public class FilterExprIteratorSimple extends LocPathIterator
 			  if (result == null) {
 				  if (obj1 instanceof XslForEachGroupCompositeGroupingKey) {        		
 					  XslForEachGroupCompositeGroupingKey forEachGroupCompositeGroupingKeyObj = (XslForEachGroupCompositeGroupingKey)obj1;
+					  
 					  ResultSequence groupingKeySeq = forEachGroupCompositeGroupingKeyObj.getValue();
+					  
 					  result = getCompositeGroupingKeyNodeset(groupingKeySeq, xctxt);
 				  }
 				  else {

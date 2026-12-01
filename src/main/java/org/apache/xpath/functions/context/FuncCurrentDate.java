@@ -58,11 +58,15 @@ public class FuncCurrentDate extends Function {
 	 * @throws javax.xml.transform.TransformerException
 	 */
 	public XObject execute(XPathContext xctxt) throws javax.xml.transform.TransformerException {
+		
+		XObject result = null;
 
-		XSDate xsDate = new XSDate(xctxt.getCurrentDateTime(), xctxt.getTimezone());    
+		XSDate xsDate = XSDate.parseDate(xctxt.getCurrentDateStr());    		
 		xsDate.setPopulatedFromFnCurrentDate(true);
+		
+		result = xsDate; 
 
-		return xsDate;
+		return result;
 	}
 
 	/**

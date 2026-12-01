@@ -28,6 +28,7 @@ import org.apache.xalan.templates.ElemTemplateElement;
 import org.apache.xalan.templates.StylesheetRoot;
 import org.apache.xalan.templates.TemplateList;
 import org.apache.xalan.transformer.TransformerImpl;
+import org.apache.xalan.xslt.util.XslTransformData;
 import org.apache.xalan.xslt.util.XslTransformEvaluationHelper;
 import org.apache.xerces.impl.dv.xs.XSSimpleTypeDecl;
 import org.apache.xml.dtm.DTM;
@@ -48,7 +49,7 @@ import org.apache.xpath.functions.FuncRandomNumberGenerator;
 import org.apache.xpath.functions.XSL3ConstructorOrExtensionFunction;
 import org.apache.xpath.functions.XSL3FunctionService;
 import org.apache.xpath.functions.XSLFunctionBuilder;
-import org.apache.xpath.objects.ElemFunctionItem;
+import org.apache.xpath.objects.XPath3FunctionItem;
 import org.apache.xpath.objects.ResultSequence;
 import org.apache.xpath.objects.XBoolean;
 import org.apache.xpath.objects.XBooleanStatic;
@@ -167,10 +168,10 @@ public class XPathOperator extends Expression implements ExpressionOwner
     XSL3FunctionService xslFunctionService = xctxt.getXSLFunctionService();
     
     if (this instanceof Equals) {
-    	if ((m_left instanceof XNumber) && (m_right instanceof Range)) {
+    	if ((m_left instanceof XNumber) && (m_right instanceof XPathRange)) {
     		XNumber xNumber = (XNumber)m_left;
     		
-    		Range range = (Range)m_right;
+    		XPathRange range = (XPathRange)m_right;
     		Expression lOp = range.getLeftOperand();
     		Expression rOp = range.getRightOperand();
     		
@@ -366,7 +367,7 @@ public class XPathOperator extends Expression implements ExpressionOwner
 						}
 
 						if (elemFunction != null) {
-							ElemFunctionItem elemFunctionObject = new ElemFunctionItem(elemFunction);
+							XPath3FunctionItem elemFunctionObject = new XPath3FunctionItem(elemFunction);
 
 							left = elemFunctionObject; 
 						}
@@ -437,7 +438,7 @@ public class XPathOperator extends Expression implements ExpressionOwner
 						}
 
 						if (elemFunction != null) {
-							ElemFunctionItem elemFunctionObject = new ElemFunctionItem(elemFunction);
+							XPath3FunctionItem elemFunctionObject = new XPath3FunctionItem(elemFunction);
 
 							right = elemFunctionObject; 
 						}
@@ -598,7 +599,7 @@ public class XPathOperator extends Expression implements ExpressionOwner
    */
   protected boolean isXPathOperandXdmFunctionItem(XObject xObj) {
 	  boolean result = ((xObj instanceof XPathInlineFunction) || (xObj instanceof XPathNamedFunctionReference)
-			                                                  || (xObj instanceof ElemFunctionItem));
+			                                                  || (xObj instanceof XPath3FunctionItem));
 	  
 	  return result;
   }
@@ -714,6 +715,51 @@ public class XPathOperator extends Expression implements ExpressionOwner
 
 	  return result;
   }
+  
+  /**
+   * Method definition, to get an XPathContext object,
+   * that may be used to evaluate XPath operator expressions. 
+   * 
+   * @return                    An XPathContext object, instance
+   */
+  protected XPathContext getXPathContext() {
+	  
+	  XPathContext result = null;
+
+	  StylesheetRoot stylesheetRoot = null;
+
+	  if (XslTransformData.m_stylesheetRoot != null) {
+		  stylesheetRoot = XslTransformData.m_stylesheetRoot; 
+		  TransformerImpl transformerImpl = stylesheetRoot.getTransformerImpl();
+
+		  if (!XslTransformData.m_use_when) {
+			  result = transformerImpl.getXPathContext();
+		  }
+		  else if (m_xctxt != null) {
+			  result = m_xctxt;  
+		  }
+		  else {
+			  result = new XPathContext();
+		  }
+	  }
+	  else {
+		  stylesheetRoot = XslTransformEvaluationHelper.getXslStylesheetRootFromXslElementRef(this);    	  
+
+		  if ((stylesheetRoot != null) && !XslTransformData.m_use_when) {
+			  TransformerImpl transformerImpl = stylesheetRoot.getTransformerImpl();
+			  
+			  result = transformerImpl.getXPathContext();
+		  }
+		  else if (m_xctxt != null) {
+			  result = m_xctxt;  
+		  }
+		  else {
+			  result = new XPathContext();
+		  } 
+	  }
+
+	  return result;
+   }
   
   /**
    * Method definition, to get an XPath context item, given 

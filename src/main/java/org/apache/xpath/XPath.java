@@ -53,17 +53,15 @@ import org.apache.xpath.compiler.Compiler;
 import org.apache.xpath.compiler.FunctionTable;
 import org.apache.xpath.compiler.XPathParser;
 import org.apache.xpath.composite.XPathExprFunctionSuffix;
+import org.apache.xpath.composite.XPathNamedFunctionReference;
 import org.apache.xpath.functions.FuncBoolean;
 import org.apache.xpath.functions.Function;
 import org.apache.xpath.functions.XPathDynamicFunctionCall;
 import org.apache.xpath.functions.XSL3FunctionService;
 import org.apache.xpath.objects.ResultSequence;
-import org.apache.xpath.objects.XBoolean;
-import org.apache.xpath.objects.XBooleanStatic;
 import org.apache.xpath.objects.XMLNodeCursorImpl;
 import org.apache.xpath.objects.XNumber;
 import org.apache.xpath.objects.XObject;
-import org.apache.xpath.objects.XString;
 import org.apache.xpath.operations.Variable;
 import org.apache.xpath.operations.XPathArrowOp;
 import org.apache.xpath.patterns.NodeTest;
@@ -78,11 +76,9 @@ import org.w3c.dom.bootstrap.DOMImplementationRegistry;
 import org.w3c.dom.ls.DOMImplementationLS;
 import org.w3c.dom.ls.LSSerializer;
 
-import xml.xpath31.processor.types.XSAnyURI;
 import xml.xpath31.processor.types.XSBoolean;
 import xml.xpath31.processor.types.XSNumericType;
 import xml.xpath31.processor.types.XSString;
-import xml.xpath31.processor.types.XSUntypedAtomic;
 
 /**
  * This class wraps an XPath expression object and provides 
@@ -715,80 +711,75 @@ public class XPath implements Serializable, ExpressionOwner
             throws javax.xml.transform.TransformerException
   {
 
-    xctxt.pushNamespaceContext(namespaceContext);
+	  boolean result = false;
 
-    xctxt.pushCurrentNodeAndExpression(contextNode, contextNode);
+	  xctxt.pushNamespaceContext(namespaceContext);
 
-    try
-    {
-    	XObject xObj = m_mainExp.execute(xctxt);
-    	
-    	if (xObj instanceof ResultSequence) {
-    	   ResultSequence rSeq = (ResultSequence)xObj;
-    	   int size1 = rSeq.size();
-    	   for (int idx = 0; idx < size1; idx++) {
-    		  XObject xObj2 = rSeq.item(idx);
-    		  if (!(xObj2 instanceof XSBoolean || xObj2 instanceof XBoolean || xObj2 instanceof XBooleanStatic ||
-    				  xObj2 instanceof XSString || xObj2 instanceof XString || xObj2 instanceof XSNumericType || xObj2 instanceof XNumber ||
-    				  xObj2 instanceof XSAnyURI || xObj2 instanceof XMLNodeCursorImpl || xObj2 instanceof XSUntypedAtomic)) {
-    			  throw new javax.xml.transform.TransformerException("FORG0006 : An XSL effective boolean value is defined only for sequences containing booleans,"
-    			  		                                                                                           + " strings, numbers, URIs, or nodes.");
-    		  }
-    	   }
-    	}
-    	else if (!(xObj instanceof XSBoolean || xObj instanceof XBoolean || xObj instanceof XBooleanStatic ||
-    			   xObj instanceof XSString || xObj instanceof XString || xObj instanceof XSNumericType || xObj instanceof XNumber ||
-    			   xObj instanceof XSAnyURI || xObj instanceof XMLNodeCursorImpl || xObj instanceof XSUntypedAtomic)) {
-    	   throw new javax.xml.transform.TransformerException("FORG0006 : An XSL effective boolean value is defined only for sequences containing booleans,"
-			  		                                                                                               + " strings, numbers, URIs, or nodes.");
-    	}
-    	
-        return m_mainExp.bool(xctxt);
-    }
-    catch (TransformerException te)
-    {
-    	te.setLocator(this.getLocator());
-    	ErrorListener el = xctxt.getErrorListener();
-    	if (null != el)
-    	{
-    		el.error(te);
-    	}
-    	else
-    		throw te;
-    }
-    catch (Exception ex)
-    {
-    	while (ex instanceof org.apache.xml.utils.WrappedRuntimeException)
-    	{
-    		ex = ((org.apache.xml.utils.WrappedRuntimeException)ex).getException();
-    	}
+	  xctxt.pushCurrentNodeAndExpression(contextNode, contextNode);
 
-    	String msg = ex.getMessage();
+	  try
+	  {
+		  XObject xObj = m_mainExp.execute(xctxt);
 
-    	if (msg == null || msg.length() == 0) {
-    		msg = XSLMessages.createXPATHMessage(
-    				XPATHErrorResources.ER_XPATH_ERROR, null);
+		  // Finding, XPath 3.1 effective boolean value for an
+		  // xdm item.    	    	
 
-    	}        
+		  FuncBoolean funcBoolean = new FuncBoolean();
+		  funcBoolean.setArg0(xObj);
 
-    	TransformerException te = new TransformerException(msg,
-    			getLocator(), ex);
-    	ErrorListener el = xctxt.getErrorListener();
-    	if (null != el)
-    	{
-    		el.fatalError(te);
-    	}
-    	else
-    		throw te;
-    }
-    finally
-    {
-    	xctxt.popNamespaceContext();
+		  XObject xObj1 = funcBoolean.execute(xctxt);
 
-    	xctxt.popCurrentNodeAndExpression();
-    }
+		  XSBoolean xsBoolean = (XSBoolean)xObj1;
+		  
+		  result = xsBoolean.bool(); 
+	  }
+	  catch (TransformerException te)
+	  {
+		  te.setLocator(this.getLocator());
+		  
+		  ErrorListener errListener = xctxt.getErrorListener();
+		  
+		  if (errListener != null)
+		  {
+			  errListener.error(te);
+		  }
+		  else
+			  throw te;
+	  }
+	  catch (Exception ex)
+	  {
+		  while (ex instanceof org.apache.xml.utils.WrappedRuntimeException)
+		  {
+			  ex = ((org.apache.xml.utils.WrappedRuntimeException)ex).getException();
+		  }
 
-    return false;
+		  String msg = ex.getMessage();
+
+		  if (msg == null || msg.length() == 0) {
+			  msg = XSLMessages.createXPATHMessage(
+					  XPATHErrorResources.ER_XPATH_ERROR, null);
+
+		  }        
+
+		  TransformerException te = new TransformerException(msg, getLocator(), ex);
+		  
+		  ErrorListener errListener = xctxt.getErrorListener();
+		  
+		  if (errListener != null)
+		  {
+			  errListener.fatalError(te);
+		  }
+		  else
+			  throw te;
+	  }
+	  finally
+	  {
+		  xctxt.popNamespaceContext();
+
+		  xctxt.popCurrentNodeAndExpression();
+	  }
+
+	  return result;
   }
 
   /** Set to true to get diagnostic messages about the result of 
@@ -1038,65 +1029,66 @@ public class XPath implements Serializable, ExpressionOwner
 	  try {    	
 		  if (isProcessAsNodeset) {
 			  if (m_mainExp instanceof NodeTest) {
-				 // Check for the possibility of XPath named function reference				  
-				 
-				 result = evaluateXPathNamedFunctionReference((NodeTest)m_mainExp, xctxt);				 
+				  // Check for the possibility of XPath named function reference				  
+
+				  result = evaluateXPathNamedFunctionReference((NodeTest)m_mainExp, xctxt);				 
 			  }
-			  else {			     
-			     if (m_mainExp instanceof Variable) {
-			    	Variable variable = (Variable)m_mainExp;			    				    	
-		        	
-		        	XObject xObj = m_mainExp.execute(xctxt);
-		        	
-		        	if (xObj instanceof XMLNodeCursorImpl) {
-		        		Function func = variable.getFuncExpr();
-			        	XPathDynamicFunctionCall dfc = variable.getDynamicFuncCallExpr();
-			        	
-		        		if (func != null) {
-		        			XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)xObj;
-		        			DTMCursorIterator dtmIter = xmlNodeCursorImpl.iter();
-		        			
-		        			ResultSequence rSeq = new ResultSequence();
-		        			int nextNode;
+			  else if (m_mainExp instanceof Variable) {
+				  Variable variable = (Variable)m_mainExp;			    				    	
 
-		        			while ((nextNode = dtmIter.nextNode()) != DTM.NULL)
-		        			{
-		        				XMLNodeCursorImpl xdmNodeObj = new XMLNodeCursorImpl(nextNode, xctxt);
+				  XObject xObj = m_mainExp.execute(xctxt);
 
-		        				XObject evalResult = evaluateXPathSuffixFunction(xctxt, srcLocator, func, xdmNodeObj);
+				  if (xObj instanceof XMLNodeCursorImpl) {
+					  Function func = variable.getFuncExpr();
+					  XPathDynamicFunctionCall dfc = variable.getDynamicFuncCallExpr();
 
-		        				rSeq.add(evalResult);
-		        			}
-		        			
-		        			result = rSeq; 
-		        		}
-		        		else if (dfc != null) {
-		        			XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)xObj;
-		        			DTMCursorIterator dtmIter = xmlNodeCursorImpl.iter();
-		        			
-		        			ResultSequence rSeq = new ResultSequence();
-		            		int nextNode;
-		            		
-		            		while ((nextNode = dtmIter.nextNode()) != DTM.NULL)
-		            		{
-		            			XMLNodeCursorImpl xdmNodeObj = new XMLNodeCursorImpl(nextNode, xctxt);
-        			
-		            			XObject evalResult = evaluateXPathSuffixDfc(xctxt, dfc, xdmNodeObj);
-		            			
-		            			rSeq.add(evalResult);
-		            		}
-		        		}
-		        		else {
-		        		    result = xObj;
-		        		}
-		        	}
-		        	else {
-		        		result = xObj;
-		        	}
-			     }
-			     else {
-			    	result = m_mainExp.execute(xctxt);
-			     }
+					  if (func != null) {
+						  XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)xObj;
+						  DTMCursorIterator dtmIter = xmlNodeCursorImpl.iter();
+
+						  ResultSequence rSeq = new ResultSequence();
+						  int nextNode;
+
+						  while ((nextNode = dtmIter.nextNode()) != DTM.NULL)
+						  {
+							  XMLNodeCursorImpl xdmNodeObj = new XMLNodeCursorImpl(nextNode, xctxt);
+
+							  XObject evalResult = evaluateXPathSuffixFunction(xctxt, srcLocator, func, xdmNodeObj);
+
+							  rSeq.add(evalResult);
+						  }
+
+						  result = rSeq; 
+					  }
+					  else if (dfc != null) {
+						  XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)xObj;
+						  DTMCursorIterator dtmIter = xmlNodeCursorImpl.iter();
+
+						  ResultSequence rSeq = new ResultSequence();
+						  int nextNode;
+
+						  while ((nextNode = dtmIter.nextNode()) != DTM.NULL)
+						  {
+							  XMLNodeCursorImpl xdmNodeObj = new XMLNodeCursorImpl(nextNode, xctxt);
+
+							  XObject evalResult = evaluateXPathSuffixDfc(xctxt, dfc, xdmNodeObj);
+
+							  rSeq.add(evalResult);
+						  }
+					  }
+					  else {
+						  result = xObj;
+					  }
+				  }
+				  else {
+					  result = xObj;
+				  }
+			  }
+			  else if (m_mainExp instanceof XPathNamedFunctionReference) {
+				  result = (XPathNamedFunctionReference)m_mainExp;  
+			  }
+			  else {
+				  result = m_mainExp.execute(xctxt);
 			  }
 		  }
 		  else {
@@ -1211,6 +1203,7 @@ public class XPath implements Serializable, ExpressionOwner
 	  }
 
 	  XPath xpathObj = new XPath(xpathExprPrefixStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);            
+	  
 	  if (m_vars != null) {
 		  xpathObj.fixupVariables(m_vars, m_globals_size);  
 	  }
@@ -1221,27 +1214,24 @@ public class XPath implements Serializable, ExpressionOwner
 	  
 	  if (varEvalResult instanceof ResultSequence) {
 		 rSeq = (ResultSequence)varEvalResult; 
-	  }
-	  else {
-		 rSeq = new ResultSequence();
-		 rSeq.add(varEvalResult);
-	  }
+	  }	  
 
 	  if (prefixTable != null) {
 		  xpathExprPredicateStr = XslTransformEvaluationHelper.replaceXmlNsUrisWithPrefixesXPathStr(xpathExprPredicateStr, prefixTable);
 	  }
 
-	  xpathObj = new XPath(xpathExprPredicateStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);
+	  xpathObj = new XPath(xpathExprPredicateStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);	  	  
 
 	  if (m_vars != null) {
 		  xpathObj.fixupVariables(m_vars, m_globals_size);  
 	  }    	    	  	
 
-	  if (rSeq instanceof ResultSequence) {
+	  if (rSeq != null) {
 		  ResultSequence resultSeq = (ResultSequence)rSeq;    		    		    		
 
 		  XObject seqIndexEvalResult = null;
 		  int prevLast1 = xctxt.getLast();
+		  
 		  try {
 			  int size1 = resultSeq.size();    		
 			  xctxt.setLast(size1);
@@ -1249,56 +1239,84 @@ public class XPath implements Serializable, ExpressionOwner
 			  seqIndexEvalResult = xpathObj.execute(xctxt, sourceNode, xctxt.getNamespaceContext());
 		  }
 		  catch (Exception ex) {
-			  // no op 
+			  // No op 
 		  }
 		  finally {
 			  xctxt.setLast(prevLast1);
-		  }    		
+		  }
+		  
+		  if (seqIndexEvalResult instanceof ResultSequence) {
+			  ResultSequence rSeq_a = (ResultSequence)seqIndexEvalResult;
+			 
+			 if (rSeq_a.size() == 1) {
+				seqIndexEvalResult = rSeq_a.item(0);  
+			 }
+		  }
 
-		  if (seqIndexEvalResult != null) {
+		  if ((seqIndexEvalResult != null) && !(seqIndexEvalResult instanceof ResultSequence)) {
 			  if (seqIndexEvalResult instanceof XNumber) {
-				  double dValIndex = ((XNumber)seqIndexEvalResult).num();
+				  seqIndexEvalResult = XslTransformEvaluationHelper.getXNumberNormalizedValue((XNumber)seqIndexEvalResult);
+				  
+				  double dValIndex = 0.0;
+				  
+				  if (seqIndexEvalResult instanceof XNumber) {
+				     dValIndex = ((XNumber)seqIndexEvalResult).num();
+				  }
+				  else {
+					 String str1 = XslTransformEvaluationHelper.getStrVal(seqIndexEvalResult);
+					 
+					 dValIndex = Double.valueOf(str1); 
+				  }
+				  
 				  if (dValIndex == (int)dValIndex) {
 					  result = resultSeq.item((int)dValIndex - 1);
 				  }
 				  else {
-					  throw new javax.xml.transform.TransformerException("XPTY0004 : An index value used with an xdm sequence reference, is not an integer.", srcLocator); 
+					  throw new javax.xml.transform.TransformerException("XPTY0004 : An XPath predicate position value used with an xdm sequence reference, is not an integer.", srcLocator); 
 				  }  
 			  }
 			  else if (seqIndexEvalResult instanceof XSNumericType) {
 				  String indexStrVal = ((XSNumericType)seqIndexEvalResult).stringValue();
 				  double dValIndex = (Double.valueOf(indexStrVal)).doubleValue();
+				  
 				  if (dValIndex == (int)dValIndex) {
 					  result = resultSeq.item((int)dValIndex - 1);                                  
 				  }
 				  else {
-					  throw new javax.xml.transform.TransformerException("XPTY0004 : An index value used with an xdm sequence reference, is not an integer.", srcLocator); 
+					  throw new javax.xml.transform.TransformerException("XPTY0004 : An XPath predicate position value used with an xdm sequence reference, is not an integer.", srcLocator); 
 				  } 
 			  }
 			  else {
-				  throw new javax.xml.transform.TransformerException("XPTY0004 : An index value used with an xdm sequence reference, is not numeric.", srcLocator);  
+				  throw new javax.xml.transform.TransformerException("XPTY0004 : An XPath predicate position value used with an xdm sequence reference, is not numeric.", srcLocator);  
 			  }
 		  }
 		  else {
 			  int size1 = resultSeq.size();
+			  
 			  ResultSequence rSeq2 = null; 
+			  
 			  if (size1 > 0) {
 				  rSeq2 = new ResultSequence();
 
 				  for (int idx = 0; idx < size1; idx++) {
 					  XObject xObj = resultSeq.item(idx);
 					  XObject prevCtxtItem = xctxt.getXPath3ContextItem();
+					  
 					  int prevCtxtPos = xctxt.getXPath3ContextPosition();
 					  int prevCtxtSize = xctxt.getXPath3ContextSize();
+					  
 					  try {
 						  xctxt.setXPath3ContextItem(xObj);
 						  xctxt.setXPath3ContextPosition(idx + 1);
 						  xctxt.setXPath3ContextSize(size1);
 
 						  XObject xObj2 = xpathObj.execute(xctxt, sourceNode, xctxt.getNamespaceContext());
+						  
 						  FuncBoolean funcBoolean = new FuncBoolean();
 						  funcBoolean.setArg0(xObj2);
+						  
 						  XObject x1 = funcBoolean.execute(xctxt);
+						  
 						  if (x1.bool()) {
 							  rSeq2.add(xObj);
 						  }
@@ -1315,6 +1333,30 @@ public class XPath implements Serializable, ExpressionOwner
 
 				  result = rSeq2; 
 			  }    			    			
+		  }
+	  }
+	  else {		  
+		  XObject prevXctxtItem = xctxt.getXPath3ContextItem();
+
+		  xctxt.setXPath3ContextItem(varEvalResult);
+
+		  try {
+			  XObject xObj = xpathObj.execute(xctxt, sourceNode, xctxt.getNamespaceContext());
+
+			  FuncBoolean funcBoolean = new FuncBoolean();
+			  funcBoolean.setArg0(xObj);
+
+			  XObject xObj2 = funcBoolean.execute(xctxt);
+
+			  if (xObj2.bool()) {
+				  result = varEvalResult; 
+			  }
+			  else {
+				  result = new ResultSequence();
+			  }
+		  }
+		  finally {
+			  xctxt.setXPath3ContextItem(prevXctxtItem); 
 		  }
 	  }
 

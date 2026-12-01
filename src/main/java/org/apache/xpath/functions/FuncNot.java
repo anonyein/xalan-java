@@ -38,7 +38,9 @@ public class FuncNot extends FunctionOneArg
 	 * Class constructor.
 	 */
 	public FuncNot() {
-		m_arity = new Short[] { 1 };	
+		m_arity = new Short[] { 1 };
+		m_arg_seq_type_str = "item()*";
+		m_return_seq_type_str = "xs:boolean";
 	}
 
 	/**
@@ -58,6 +60,7 @@ public class FuncNot extends FunctionOneArg
 			FuncBoolean fnBoolean = new FuncBoolean();									
 			
 			XObject xObj = getFunctionArgEffectiveValue(m_arg0, xctxt);			
+			
 			fnBoolean.setArg0(xObj);
 			
 			result = fnBoolean.execute(xctxt);
@@ -72,7 +75,7 @@ public class FuncNot extends FunctionOneArg
 		 * argument. 
 		 */
 
-		if (((XSBoolean)result).value()) {
+		if (result.bool()) {
 			result = new XSBoolean(false);  
 		}
 		else {

@@ -965,8 +965,13 @@ public class XSDateTime extends XSCalendarType {
         		   tzEqual = true;
         		}
         	 }
-        	 else {
-        		tz = xctxt.getTimezone();  
+        	 else {        		
+        		String implicitTzStr = xctxt.getImplicitTimezoneStr();				
+    			String str1 = XSDuration.getXsDurationStringFromTzString(implicitTzStr);
+    			
+    			XSDuration xctxtImplicitTz = XSDuration.parseDuration(str1);
+    			
+    			tz = xctxtImplicitTz; 
         	 }        	         		         		 
 
         	 try {
@@ -1040,7 +1045,7 @@ public class XSDateTime extends XSCalendarType {
      * @return                                  An xs:dateTime value
      * @throws TransformerException
      */
-    private XSDateTime castToDateTime(XSAnyType xsAnyType) throws TransformerException {
+    public static XSDateTime castToDateTime(XSAnyType xsAnyType) throws TransformerException {
         
     	if (xsAnyType instanceof XSDate) {
             XSDate xsDate = (XSDate)xsAnyType;

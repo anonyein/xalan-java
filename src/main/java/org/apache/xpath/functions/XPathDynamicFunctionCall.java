@@ -45,8 +45,10 @@ import org.apache.xpath.XPathContext;
 import org.apache.xpath.XPathVisitor;
 import org.apache.xpath.compiler.Keywords;
 import org.apache.xpath.composite.XPathNamedFunctionReference;
+import org.apache.xpath.composite.XPathSequenceConstructor;
+import org.apache.xpath.composite.XPathSequenceType;
 import org.apache.xpath.functions.string.FuncConcat;
-import org.apache.xpath.objects.ElemFunctionItem;
+import org.apache.xpath.objects.XPath3FunctionItem;
 import org.apache.xpath.objects.ResultSequence;
 import org.apache.xpath.objects.XBoolean;
 import org.apache.xpath.objects.XBooleanStatic;
@@ -55,8 +57,10 @@ import org.apache.xpath.objects.XNumber;
 import org.apache.xpath.objects.XObject;
 import org.apache.xpath.objects.XPathArray;
 import org.apache.xpath.objects.XPathInlineFunction;
+import org.apache.xpath.objects.XPathInlineFunctionParameter;
 import org.apache.xpath.objects.XPathMap;
 import org.apache.xpath.objects.XString;
+import org.apache.xpath.operations.CastableAs;
 
 import xml.xpath31.processor.types.XSAnyAtomicType;
 import xml.xpath31.processor.types.XSString;
@@ -138,98 +142,172 @@ public class XPathDynamicFunctionCall extends Expression {
        // Try find an XPath function reference object
        XObject functionRef = xpathVariableMap.get(new QName(m_funcRefVarName));
        
-       if (functionRef == null) {
-           ExpressionContext exprContext = xctxt.getExpressionContext();
-          
-           try {
-              functionRef = exprContext.getVariableOrParam(new QName(m_funcRefVarName));
-           }
-           catch (TransformerException ex) {
-              // Trying to get an XPath inline function reference, from within 
-              // stylesheet's global variable scope. 
-              
-        	  ExpressionNode expressionNode = getExpressionOwner();
-              ExpressionNode stylesheetRootNode = null;
-              
-              while (expressionNode != null) {
-                 stylesheetRootNode = expressionNode;
-                 expressionNode = expressionNode.exprGetParent();                     
-              }
-              
-              StylesheetRoot stylesheetRoot = (StylesheetRoot)stylesheetRootNode;
-              Map<QName, XPathInlineFunction> globalInlineFunctionVarMap = stylesheetRoot.
-                                                                            getInlineFunctionVarMap();
-              functionRef = globalInlineFunctionVarMap.get(new QName(m_funcRefVarName));
-              
-              String errMesg = ex.getMessage();
-              
-              if (errMesg.startsWith("XPST0008")) {
-            	 throw ex; 
-              }
-           }           
-       }
-       
-       List<XMLNSDecl> prefixTable = null;
-       
-       if (functionRef != null) {
-    	    prefixTable = XslTransformEvaluationHelper.getXSLNsPrefixTable(xctxt);
-                	    
-    	    if (functionRef instanceof XPathInlineFunction) {
-    	    	if (m_argList == null) {
-    	    		m_argList = new ArrayList<String>(); 
-    	    	}
+       try {
+    	   if (functionRef == null) {
+    		   ExpressionContext exprContext = xctxt.getExpressionContext();
 
-    	    	evalResult = m_xsl3FunctionService.evaluateXPathInlineFunction((XPathInlineFunction)functionRef, m_argList, m_ArrowOpArgObj, 
-																					    	    			xctxt, prefixTable, m_vars, m_globals_size, 
-																					    	    			m_xpathVarList, m_funcRefVarName);               
-	            if ((evalResult instanceof XPathNamedFunctionReference) && (m_trailingArgList != null)) {
-	        	   evalResult = m_xsl3FunctionService.evaluateXPathNamedFunctionReference((XPathNamedFunctionReference)evalResult, m_trailingArgList, 
-	        			                                                                      null, prefixTable, m_vars, m_globals_size, getExpressionOwner(), 
-	        			                                                                      xctxt); 
-	            }
-	        }
-    	    else if (functionRef instanceof XPathMap) {
-     		   evalResult = getDfcResultFromXdmMap((XPathMap)functionRef, xctxt, srcLocator, contextNode, prefixTable);
-     	    }
-    	    else if (functionRef instanceof XPathArray) {
-    	       evalResult = getDfcResultFromXdmArray((XPathArray)functionRef, xctxt, srcLocator, contextNode, prefixTable);
-    	    }
-    	    else if (functionRef instanceof ElemFunctionItem) {
-    	    	evalResult = getDfcResultFromXslFunction((ElemFunctionItem)functionRef, xctxt, srcLocator, contextNode, prefixTable);
-    	    }
-    	    else if (functionRef instanceof XPathNamedFunctionReference) {
-    	    	evalResult = getDfcResultFromNamedFuncRef((XPathNamedFunctionReference)functionRef, xctxt, srcLocator, contextNode, prefixTable);
-    	    }
-    	    else {
-    	       Object funcRefObj1 = functionRef.object();
-    	       
-    	       if (funcRefObj1 instanceof Function) {
-    	    	  evalResult = getDfcResultFromXPathBuiltInFunction((Function)funcRefObj1, xctxt, srcLocator, contextNode, prefixTable);
-    	       }
-    	       else if (funcRefObj1 instanceof ElemFunction) {    	    	   
-    	    	  evalResult = getDfcResultFromXslFunctionDecl(functionRef, (ElemFunction)funcRefObj1, xctxt, srcLocator, contextNode, prefixTable);
-    	       }
-    	       else if (isFunctionRefXsSimpleTypeDefinition(functionRef)) {
-    	    	   evalResult = getDfcResultFromSchemaSimpleTypeRef(functionRef, xctxt, srcLocator, contextNode, prefixTable);
-    	       }
-    	       else {
-    	    	   throw new javax.xml.transform.TransformerException("XPTY0004 : Variable '" + m_funcRefVarName + "' used to invoke an XPath dynamic "
-    	    	   		 																						 + "function call, refers to neither a "
-    	    	   		 																						 + "function, map or array.", srcLocator); 
-    	       }
-    	    }
+    		   try {
+    			   functionRef = exprContext.getVariableOrParam(new QName(m_funcRefVarName));
+    		   }
+    		   catch (TransformerException ex) {
+    			   // Trying to get an XPath inline function reference, from within 
+    			   // stylesheet's global variable scope. 
+
+    			   ExpressionNode expressionNode = getExpressionOwner();
+    			   ExpressionNode stylesheetRootNode = null;
+
+    			   while (expressionNode != null) {
+    				   stylesheetRootNode = expressionNode;
+    				   expressionNode = expressionNode.exprGetParent();                     
+    			   }
+
+    			   StylesheetRoot stylesheetRoot = (StylesheetRoot)stylesheetRootNode;
+    			   Map<QName, XPathInlineFunction> globalInlineFunctionVarMap = stylesheetRoot.getInlineFunctionVarMap();
+    			   functionRef = globalInlineFunctionVarMap.get(new QName(m_funcRefVarName));
+
+    			   String errMesg = ex.getMessage();
+
+    			   if (errMesg.startsWith("XPST0008")) {
+    				   throw ex; 
+    			   }
+    		   }           
+    	   }
+
+    	   List<XMLNSDecl> prefixTable = null;
+
+    	   if (functionRef != null) {
+    		   prefixTable = XslTransformEvaluationHelper.getXSLNsPrefixTable(xctxt);
+
+    		   if (functionRef instanceof XPathInlineFunction) {
+    			   if (m_argList == null) {
+    				   m_argList = new ArrayList<String>(); 
+    			   }
+
+    			   XPathInlineFunction xpathInlineFunc = (XPathInlineFunction)functionRef;
+
+    			   evalResult = m_xsl3FunctionService.evaluateXPathInlineFunction(xpathInlineFunc, m_argList, m_ArrowOpArgObj, 
+																					    					   xctxt, prefixTable, m_vars, m_globals_size, 
+																					    					   m_xpathVarList, m_funcRefVarName);               
+
+    			   if ((evalResult instanceof XPathInlineFunction) && (m_trailingArgList != null)) {
+    				   Map<QName,XObject> xpathVarMap = xctxt.getXPathVarMap();
+
+    				   List<XPathInlineFunctionParameter> xpathInlineFuncParamList = xpathInlineFunc.getFuncParamList();	                
+
+    				   try {
+    					   if ((m_argList != null) && (xpathInlineFuncParamList.size() == m_argList.size())) {
+    						   int size1 = xpathInlineFuncParamList.size();
+
+    						   for (int idx = 0; idx < size1; idx++) {
+    							   XPathInlineFunctionParameter inlineFuncParam = xpathInlineFuncParamList.get(idx);
+    							   String funcParamName = inlineFuncParam.getParamName();
+    							   XPathSequenceType xpathSeqType = inlineFuncParam.getParamType();
+
+    							   String xpathArgStr = m_argList.get(idx);
+
+    							   XPath argXPath = new XPath(xpathArgStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);
+
+    							   if (m_vars != null) {
+    								   argXPath.fixupVariables(m_vars, m_globals_size);
+    							   }
+
+    							   XObject xObj = argXPath.execute(xctxt, contextNode, xctxt.getNamespaceContext());
+
+    							   if (xpathSeqType != null) {
+    								   CastableAs castableAs = new CastableAs();
+    								   castableAs.setLeftRight(xObj, xpathSeqType);
+
+    								   XObject xObj2 = castableAs.execute(xctxt);
+
+    								   if (!xObj2.bool()) {
+    									   throw new TransformerException("XPTY0004 : An XPath 3.1 inline function parameter '" + funcParamName + "' argument "
+																			    											    + "value doesn't match an sequence "
+																			    											    + "expected type.", srcLocator);
+    								   }
+    							   }
+
+    							   xpathVarMap.put(new QName(funcParamName), xObj);
+    						   }
+    					   }
+    					   else {
+    						   throw new TransformerException("XPTY0004 : An XPath 3.1 inline function argument list size is not equals to parameter list size.", srcLocator); 
+    					   }
+
+    					   if (m_trailingArgList.size() == 1) {
+    						   String xpathStr1 = m_trailingArgList.get(0);
+
+    						   if ("".equals(xpathStr1)) {
+    							   m_trailingArgList = new ArrayList<String>(); 
+    						   }
+    					   }
+
+    					   evalResult = m_xsl3FunctionService.evaluateXPathInlineFunction((XPathInlineFunction)evalResult, m_trailingArgList, null, 
+    							   xctxt, prefixTable, m_vars, m_globals_size, 
+    							   m_xpathVarList, m_funcRefVarName);
+    				   }
+    				   finally {
+    					   int size1 = xpathInlineFuncParamList.size();
+
+    					   for (int idx = 0; idx < size1; idx++) {
+    						   XPathInlineFunctionParameter inlineFuncParam = xpathInlineFuncParamList.get(idx);
+    						   String funcParamName = inlineFuncParam.getParamName();
+
+    						   xpathVarMap.remove(new QName(funcParamName));
+    					   }
+    				   }
+    			   }
+    			   else if ((evalResult instanceof XPathNamedFunctionReference) && (m_trailingArgList != null)) {
+    				   evalResult = m_xsl3FunctionService.evaluateXPathNamedFunctionReference((XPathNamedFunctionReference)evalResult, m_trailingArgList, 
+    						   null, prefixTable, m_vars, m_globals_size, getExpressionOwner(), 
+    						   xctxt); 
+    			   }
+    		   }
+    		   else if (functionRef instanceof XPathMap) {
+    			   evalResult = getDfcResultFromXdmMap((XPathMap)functionRef, xctxt, srcLocator, contextNode, prefixTable);
+    		   }
+    		   else if (functionRef instanceof XPathArray) {
+    			   evalResult = getDfcResultFromXdmArray((XPathArray)functionRef, xctxt, srcLocator, contextNode, prefixTable);
+    		   }
+    		   else if (functionRef instanceof XPath3FunctionItem) {
+    			   evalResult = getDfcResultFromXslFunction((XPath3FunctionItem)functionRef, xctxt, srcLocator, contextNode, prefixTable);
+    		   }
+    		   else if (functionRef instanceof XPathNamedFunctionReference) {
+    			   evalResult = getDfcResultFromNamedFuncRef((XPathNamedFunctionReference)functionRef, xctxt, srcLocator, contextNode, prefixTable);
+    		   }
+    		   else {
+    			   Object funcRefObj1 = functionRef.object();
+
+    			   if (funcRefObj1 instanceof Function) {
+    				   evalResult = getDfcResultFromXPathBuiltInFunction((Function)funcRefObj1, xctxt, srcLocator, contextNode, prefixTable);
+    			   }
+    			   else if (funcRefObj1 instanceof ElemFunction) {    	    	   
+    				   evalResult = getDfcResultFromXslFunctionDecl(functionRef, (ElemFunction)funcRefObj1, xctxt, srcLocator, contextNode, prefixTable);
+    			   }
+    			   else if (isFunctionRefXsSimpleTypeDefinition(functionRef)) {
+    				   evalResult = getDfcResultFromSchemaSimpleTypeRef(functionRef, xctxt, srcLocator, contextNode, prefixTable);
+    			   }
+    			   else {
+    				   throw new TransformerException("XPTY0004 : Variable '" + m_funcRefVarName + "' used to invoke an XPath dynamic "
+																					    						             + "function call, refers to neither a "
+																					    						             + "function, map or array.", srcLocator); 
+    			   }
+    		   }
+    	   }
+    	   else {
+    		   throw new TransformerException("XPST0008 : Variable '" + m_funcRefVarName + "' has not been declared, or its declaration "
+    				   																	                                                + "is not in scope.", srcLocator);    
+    	   }
+
+    	   if ((evalResult instanceof XPathInlineFunction) && (m_trailingArgList != null)) {
+    		   evalResult = m_xsl3FunctionService.evaluateXPathInlineFunction((XPathInlineFunction)evalResult, m_trailingArgList, null, 
+    				   xctxt, prefixTable, m_vars, m_globals_size, 
+    				   m_xpathVarList, m_funcRefVarName); 
+    	   }
       }
-      else {
-         throw new javax.xml.transform.TransformerException("XPST0008 : Variable '" + m_funcRefVarName + "' has not been declared, or its declaration "
-         		                                                                                       + "is not in scope.", srcLocator);    
+      catch (TransformerException ex) {
+    	 throw ex; 
       }
-       
-      if ((evalResult instanceof XPathInlineFunction) && (m_trailingArgList != null)) {
-    	 evalResult = m_xsl3FunctionService.evaluateXPathInlineFunction((XPathInlineFunction)evalResult, m_trailingArgList, null, 
-								    			                                                        xctxt, prefixTable, m_vars, m_globals_size, 
-								    			                                                        m_xpathVarList, m_funcRefVarName); 
-      }
-               
+      
       return evalResult;
       
     }
@@ -273,15 +351,15 @@ public class XPathDynamicFunctionCall extends Expression {
     		intVal = Integer.valueOf(argValStr);
     		
     		if (!(intVal > 0 && (intVal <= xpathArr.size()))) {
-	    			throw new javax.xml.transform.TransformerException("XPTY0004 : Function call syntax for array information lookup, "
-							    					                                                                         + "needs to have one numeric argument with value greater or equal to one "
-							    					                                                                         + "specifying an index value for an array.", srcLocator); 
+	    			throw new TransformerException("XPTY0004 : Function call syntax for array information lookup, "
+							    					                                                              + "needs to have one numeric argument with value greater or equal to one "
+							    					                                                              + "specifying an index value for an array.", srcLocator); 
     		}
     	}
     	catch (NumberFormatException ex) {
-    		throw new javax.xml.transform.TransformerException("XPTY0004 : Function call syntax for array information lookup, "
-								    				                                                           + "needs to have one numeric argument with value greater or equal to one "
-								    				                                                           + "specifying an index value for an array.", srcLocator); 
+    		throw new TransformerException("XPTY0004 : Function call syntax for array information lookup, "
+								    				                                                      + "needs to have one numeric argument with value greater or equal to one "
+								    				                                                      + "specifying an index value for an array.", srcLocator); 
     	}
 
     	evalResult = xpathArr.get(intVal - 1);
@@ -325,18 +403,18 @@ public class XPathDynamicFunctionCall extends Expression {
     		evalResult = xpathMap.get(argValue);     					 
     		
     		if (evalResult == null) {
-    			throw new javax.xml.transform.TransformerException("XPTY0004 : An xdm map doesn't have an entry with key name '" + 
-																									    					XslTransformEvaluationHelper.getStrVal(argValue) + "'.",  
-																									    					srcLocator); 
+    			throw new TransformerException("XPTY0004 : An xdm map doesn't have an entry with key name '" + 
+																									         XslTransformEvaluationHelper.getStrVal(argValue) + "'.",  
+																									    	 srcLocator); 
     		}
     	}
     	else if (argValue instanceof XSAnyAtomicType) {
     		evalResult = xpathMap.get(argValue);     					 
     		
     		if (evalResult == null) {
-    			throw new javax.xml.transform.TransformerException("XPTY0004 : An xdm map doesn't have an entry with key name '" + 
-																									    					XslTransformEvaluationHelper.getStrVal(argValue) + "'.",  
-																									    					srcLocator); 
+    			throw new TransformerException("XPTY0004 : An xdm map doesn't have an entry with key name '" + 
+																									    	 XslTransformEvaluationHelper.getStrVal(argValue) + "'.",  
+																									    	 srcLocator); 
     		} 
     	}   	
     	else if (argValue instanceof ResultSequence) {
@@ -377,7 +455,7 @@ public class XPathDynamicFunctionCall extends Expression {
     		}
     	}
     	else {
-    		throw new javax.xml.transform.TransformerException("XPTY0004 : An xdm map doesn't have an entry with the specified key value.", srcLocator); 
+    		throw new TransformerException("XPTY0004 : An xdm map doesn't have an entry with the specified key value.", srcLocator); 
     	}
 
     	return evalResult;		  
@@ -474,9 +552,9 @@ public class XPathDynamicFunctionCall extends Expression {
 		XObject result = null;
 
 		if (m_xpathChainedArgListArr != null) {
-			int arrSize = m_xpathChainedArgListArr.length;
+			int size1 = m_xpathChainedArgListArr.length;
 			
-			for (int idx = 0; idx < arrSize; idx++) {
+			for (int idx = 0; idx < size1; idx++) {
 				String argXPathStr = m_xpathChainedArgListArr[idx];     				 
 				
 				if (idx == 0) {
@@ -500,14 +578,41 @@ public class XPathDynamicFunctionCall extends Expression {
 
 					result = getXPathArrayResultByIndex((XPathArray)result, argValue, xctxt); 
 				}
+				else if (result instanceof XPathInlineFunction) {										
+					if (prefixTable != null) {
+						argXPathStr = XslTransformEvaluationHelper.replaceXmlNsUrisWithPrefixesXPathStr(argXPathStr, prefixTable);
+					}
+
+					XPath argXPath = new XPath(argXPathStr, srcLocator, xctxt.getNamespaceContext(), XPath.SELECT, null);
+					
+					if (m_vars != null) {
+						argXPath.fixupVariables(m_vars, m_globals_size);
+					}
+					
+					Expression expr1 = argXPath.getExpression();
+					
+					List<String> argList = new ArrayList<String>();
+					
+					if (expr1 instanceof XPathSequenceConstructor) {
+					   XPathSequenceConstructor xpathSequenceConstructor = (XPathSequenceConstructor)expr1;
+					   argList = xpathSequenceConstructor.getSequenceConstructorXPathParts();
+					}
+					else {
+					   argList.add(argXPathStr);
+					}
+					
+					result = m_xsl3FunctionService.evaluateXPathInlineFunction((XPathInlineFunction)result, argList, null, 
+																							    	    			xctxt, prefixTable, m_vars, m_globals_size, 
+																							    	    			m_xpathVarList, m_funcRefVarName);
+				}
 			}
 		}
 		else {
 			if (m_argList != null) {
 				if (m_argList.size() != 1) {
-					throw new javax.xml.transform.TransformerException("XPTY0004 : Function call reference for map information lookup, needs to have "
-																																	+ "one argument which should be one of map's key "
-																																	+ "name.", srcLocator); 
+					throw new TransformerException("XPTY0004 : Function call reference for map information lookup, needs to have "
+																															     + "one argument which should be one of map's key "
+																															     + "name.", srcLocator); 
 				}
 				else {
 					String argXPathStr = m_argList.get(0);
@@ -720,9 +825,9 @@ public class XPathDynamicFunctionCall extends Expression {
 		else {
 			if (m_argList != null) {
 				if (m_argList.size() != 1) {
-					throw new javax.xml.transform.TransformerException("XPTY0004 : Function call syntax for array information lookup, needs to have "
-																															+ "one argument which should be position "
-																															+ "within an array.", srcLocator); 
+					throw new TransformerException("XPTY0004 : Function call syntax for array information lookup, needs to have "
+																															    + "one argument which should be position "
+																															    + "within an array.", srcLocator); 
 				}
 				else {
 					String argXPathStr = m_argList.get(0);
@@ -804,7 +909,7 @@ public class XPathDynamicFunctionCall extends Expression {
 	 * @return                                  The result of XPath expression evaluation
 	 * @throws TransformerException
 	 */
-	private XObject getDfcResultFromXslFunction(ElemFunctionItem elemFuncItem, XPathContext xctxt, SourceLocator srcLocator,
+	private XObject getDfcResultFromXslFunction(XPath3FunctionItem elemFuncItem, XPathContext xctxt, SourceLocator srcLocator,
 			                                    int contextNode, List<XMLNSDecl> prefixTable) throws TransformerException {
 		
 		XObject result = null;
@@ -838,13 +943,295 @@ public class XPathDynamicFunctionCall extends Expression {
 			expressionNode = expressionNode.exprGetParent();                     
 		}
 		
-		StylesheetRoot stylesheetRoot = (StylesheetRoot)stylesheetRootNode;
-
-		TransformerImpl transformerImpl = stylesheetRoot.getTransformerImpl();
+		ElemFunction elemFunction = null;
+		TransformerImpl transformerImpl = null;
 		
-		ElemFunction elemFunction = elemFuncItem.getElemFunction();
+		if (stylesheetRootNode != null) {
+			StylesheetRoot stylesheetRoot = (StylesheetRoot)stylesheetRootNode;
+			transformerImpl = stylesheetRoot.getTransformerImpl();		
+			elemFunction = elemFuncItem.getElemFunction();
+		}
 
-		result = elemFunction.evaluateXslFunction(transformerImpl, argSequence);
+		if (elemFunction != null) {
+		   result = elemFunction.evaluateXslFunction(transformerImpl, argSequence);
+		}
+		else {
+		   Function function = elemFuncItem.getFunction();
+		   
+		   if (!function.isFuncArgPlaceholder()) {
+			  result = function.execute(xctxt); 
+		   }
+		   else {
+			  List<Expression> xpathFuncArgExprList = new ArrayList<Expression>();
+			  
+			  int size1 = argSequence.size();
+			  int size2 = 0;
+			  
+			  if (function instanceof FunctionMultiArgs) {
+				 FunctionMultiArgs funcMultiArgs = (FunctionMultiArgs)function;
+				 
+				 Expression arg0Expr = funcMultiArgs.getArg0();
+				 Expression arg1Expr = funcMultiArgs.getArg1();
+				 Expression arg2Expr = funcMultiArgs.getArg2();
+				
+				 Expression[] exprArr = funcMultiArgs.getArgs();
+				 
+				 if (arg0Expr instanceof FuncArgPlaceholder) {
+					 size2++; 
+				 }
+
+				 if (arg1Expr instanceof FuncArgPlaceholder) {
+					 size2++; 
+				 }
+				 
+				 if (arg2Expr instanceof FuncArgPlaceholder) {
+					 size2++; 
+				 }
+				 
+				 if (arg0Expr != null) {
+					 xpathFuncArgExprList.add(arg0Expr);
+				 }
+
+				 if (arg1Expr != null) {
+					 xpathFuncArgExprList.add(arg1Expr);
+				 }
+
+				 if (arg2Expr != null) {
+					 xpathFuncArgExprList.add(arg2Expr);
+				 }
+				 
+				 if (exprArr != null) {
+					for (int idx = 0; idx < exprArr.length; idx++) {
+					   xpathFuncArgExprList.add(exprArr[idx]);
+					   
+					   if (exprArr[idx] instanceof FuncArgPlaceholder) {
+						   size2++; 
+					   }
+					}
+				 }
+				 
+				 if (size1 == size2) {
+					int size3 = xpathFuncArgExprList.size();
+					
+					int argIdxAdded = 0;
+					
+					for (int idx = 0; idx < size3; idx++) {
+					   Expression expr = xpathFuncArgExprList.get(idx);
+					   
+					   if (expr instanceof FuncArgPlaceholder) {
+						   xpathFuncArgExprList.set(idx, argSequence.item(argIdxAdded));
+						   argIdxAdded++;
+					   }
+					}
+					
+					try {
+						for (int idx = 0; idx < size3; idx++) {
+							Expression expr = xpathFuncArgExprList.get(idx);
+
+							if ((idx == 0) && (arg0Expr instanceof FuncArgPlaceholder)) {
+								funcMultiArgs.setArg(expr, 0); 					   
+							}
+							else if ((idx == 1) && (arg1Expr instanceof FuncArgPlaceholder)) {
+								funcMultiArgs.setArg(expr, 1);
+							}
+							else if ((idx == 2) && (arg2Expr instanceof FuncArgPlaceholder)) {
+								funcMultiArgs.setArg(expr, 2);
+							}
+                            else if (idx > 2) {								
+                            	funcMultiArgs.setArg(exprArr[idx - 3], idx);
+							}														
+						}
+					}
+					catch (WrongNumberArgsException ex) {
+					   // No op	
+					}
+					
+					result = function.execute(xctxt);
+				 }
+				 else {
+					throw new TransformerException("XPTY0004 : An XPath 3.1 dynamic function call argument cardinality "
+							                                                                                           + "error occured.", srcLocator); 
+				 }
+			  }
+			  else if (function instanceof Function3Args) {
+				  Function3Args func3Args = (Function3Args)function;
+
+				  Expression arg0Expr = func3Args.getArg0();
+				  Expression arg1Expr = func3Args.getArg1();
+				  Expression arg2Expr = func3Args.getArg2();
+
+				  if (arg0Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg1Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg2Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg0Expr != null) {
+					  xpathFuncArgExprList.add(arg0Expr);
+				  }
+
+				  if (arg1Expr != null) {
+					  xpathFuncArgExprList.add(arg1Expr);
+				  }
+
+				  if (arg2Expr != null) {
+					  xpathFuncArgExprList.add(arg2Expr);
+				  }
+
+				  if (size1 == size2) {
+					  int size3 = xpathFuncArgExprList.size();
+
+					  int argIdxAdded = 0;
+
+					  for (int idx = 0; idx < size3; idx++) {
+						  Expression expr = xpathFuncArgExprList.get(idx);
+
+						  if (expr instanceof FuncArgPlaceholder) {
+							  xpathFuncArgExprList.set(idx, argSequence.item(argIdxAdded));
+							  argIdxAdded++;
+						  }
+					  }
+
+					  try {
+						  for (int idx = 0; idx < size3; idx++) {
+							  Expression expr = xpathFuncArgExprList.get(idx);
+
+							  if ((idx == 0) && (arg0Expr instanceof FuncArgPlaceholder)) {
+								  func3Args.setArg(expr, 0); 					   
+							  }
+							  else if ((idx == 1) && (arg1Expr instanceof FuncArgPlaceholder)) {
+								  func3Args.setArg(expr, 1);
+							  }
+							  else if ((idx == 2) && (arg2Expr instanceof FuncArgPlaceholder)) {
+								  func3Args.setArg(expr, 2);
+							  }									
+						  }
+					  }
+					  catch (WrongNumberArgsException ex) {
+						  // No op	
+					  }
+
+					  result = function.execute(xctxt);
+				  }
+				  else {
+					  throw new TransformerException("XPTY0004 : An XPath 3.1 dynamic function call argument cardinality "
+					  		                                                                                             + "error occured.", srcLocator); 
+				  }
+			  }
+			  else if (function instanceof Function2Args) {
+				  Function2Args func2Args = (Function2Args)function;
+
+				  Expression arg0Expr = func2Args.getArg0();
+				  Expression arg1Expr = func2Args.getArg1();
+
+				  if (arg0Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg1Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg0Expr != null) {
+					  xpathFuncArgExprList.add(arg0Expr);
+				  }
+
+				  if (arg1Expr != null) {
+					  xpathFuncArgExprList.add(arg1Expr);
+				  }
+
+				  if (size1 == size2) {
+					  int size3 = xpathFuncArgExprList.size();
+
+					  int argIdxAdded = 0;
+
+					  for (int idx = 0; idx < size3; idx++) {
+						  Expression expr = xpathFuncArgExprList.get(idx);
+
+						  if (expr instanceof FuncArgPlaceholder) {
+							  xpathFuncArgExprList.set(idx, argSequence.item(argIdxAdded));
+							  argIdxAdded++;
+						  }
+					  }
+
+					  try {
+						  for (int idx = 0; idx < size3; idx++) {
+							  Expression expr = xpathFuncArgExprList.get(idx);
+
+							  if ((idx == 0) && (arg0Expr instanceof FuncArgPlaceholder)) {
+								  func2Args.setArg(expr, 0); 					   
+							  }
+							  else if ((idx == 1) && (arg1Expr instanceof FuncArgPlaceholder)) {
+								  func2Args.setArg(expr, 1);
+							  }							  								
+						  }
+					  }
+					  catch (WrongNumberArgsException ex) {
+						  // No op	
+					  }
+
+					  result = function.execute(xctxt);
+				  }
+				  else {
+					  throw new TransformerException("XPTY0004 : An XPath 3.1 dynamic function call argument cardinality "
+					  		                                                                                             + "error occured.", srcLocator); 
+				  }
+			  }
+			  else if (function instanceof FunctionOneArg) {
+				  FunctionOneArg funcOneArg = (FunctionOneArg)function;
+
+				  Expression arg0Expr = funcOneArg.getArg0();
+
+				  if (arg0Expr instanceof FuncArgPlaceholder) {
+					  size2++; 
+				  }
+
+				  if (arg0Expr != null) {
+					  xpathFuncArgExprList.add(arg0Expr);
+				  }
+
+				  if (size1 == size2) {
+					  int size3 = xpathFuncArgExprList.size();
+
+					  int argIdxAdded = 0;
+
+					  for (int idx = 0; idx < size3; idx++) {
+						  Expression expr = xpathFuncArgExprList.get(idx);
+
+						  if (expr instanceof FuncArgPlaceholder) {
+							  xpathFuncArgExprList.set(idx, argSequence.item(argIdxAdded));
+							  argIdxAdded++;
+						  }
+					  }
+
+					  try {
+						  for (int idx = 0; idx < size3; idx++) {
+							  Expression expr = xpathFuncArgExprList.get(idx);
+
+							  if ((idx == 0) && (arg0Expr instanceof FuncArgPlaceholder)) {
+								  funcOneArg.setArg(expr, 0); 					   
+							  }							  							  							
+						  }
+					  }
+					  catch (WrongNumberArgsException ex) {
+						  // No op	
+					  }
+
+					  result = function.execute(xctxt);
+				  }
+				  else {
+					  throw new TransformerException("XPTY0004 : An XPath 3.1 dynamic function call argument cardinality "
+					  		                                                                                             + "error occured.", srcLocator); 
+				  }
+			  }
+		   }
+		}
 		
 		return result;
 	}
@@ -1054,17 +1441,17 @@ public class XPathDynamicFunctionCall extends Expression {
 				}
 			}
 			catch (WrongNumberArgsException ex) {
-				throw new javax.xml.transform.TransformerException("XPTY0004 : Wrong number of arguments provided, "
-																										+ "during function call " + expandedFuncName + ".", srcLocator); 
+				throw new TransformerException("XPTY0004 : Wrong number of arguments provided, "
+																							   + "during function call " + expandedFuncName + ".", srcLocator); 
 			}
 
 			result = funcObj.execute(xctxt);
 		}
 		else {
-			throw new javax.xml.transform.TransformerException("XPTY0004 : The number of arguments provided for "
-																										+ "function call " + expandedFuncName + " is "
-																										+ "incorrect. Required " + requiredArityStr + ", supplied " 
-																										+ argListSize + ".", srcLocator); 
+			throw new TransformerException("XPTY0004 : The number of arguments provided for "
+																							+ "function call " + expandedFuncName + " is "
+																							+ "incorrect. Required " + requiredArityStr + ", supplied " 
+																							+ argListSize + ".", srcLocator); 
 		}
 
 		return result;
@@ -1130,10 +1517,10 @@ public class XPathDynamicFunctionCall extends Expression {
 		else {
 			QName funcName = elemFunction.getName();
 
-			throw new javax.xml.transform.TransformerException("XPTY0004 : The number of arguments provided for "
-																											+ "stylesheet function call " + funcName.toString() + " is "
-																											+ "incorrect. Required " + funcArity + ", supplied " 
-																											+ argListSize + ".", srcLocator);  
+			throw new TransformerException("XPTY0004 : The number of arguments provided for "
+																						    + "stylesheet function call " + funcName.toString() + " is "
+																							+ "incorrect. Required " + funcArity + ", supplied " 
+																						    + argListSize + ".", srcLocator);  
 		}
 
 		return result;
@@ -1187,14 +1574,14 @@ public class XPathDynamicFunctionCall extends Expression {
 				result = argValue; 
 			} 
 			catch (InvalidDatatypeValueException ex) {
-				throw new javax.xml.transform.TransformerException("XPTY0004 : XPath dynamic function call $" + 
-																									m_funcRefVarName + "(" + argXPathStr + ") evaluation failed "
-																									+ "with a type error : " + ex.getMessage(), srcLocator); 
+				throw new TransformerException("XPTY0004 : XPath dynamic function call $" + 
+																						   m_funcRefVarName + "(" + argXPathStr + ") evaluation failed "
+																						  + "with a type error : " + ex.getMessage(), srcLocator); 
 			}
 		}
 		else {
-			throw new javax.xml.transform.TransformerException("XPTY0004 : XPath dynamic function call $" + m_funcRefVarName + "(..) has " + argCount + " "
-																															 + "arguments. Expected 1.", srcLocator); 
+			throw new TransformerException("XPTY0004 : XPath dynamic function call $" + m_funcRefVarName + "(..) has " + argCount + " "
+																															      + "arguments. Expected 1.", srcLocator); 
 		}
 
 		return result;

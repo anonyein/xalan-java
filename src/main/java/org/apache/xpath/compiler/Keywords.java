@@ -90,16 +90,19 @@ public class Keywords
   static final String FROM_SELF_ABBREVIATED_STRING = ".";
 
   /** comment node test string. */
-  private static final String NODETYPE_COMMENT_STRING = "comment";
+  static final String NODETYPE_COMMENT_STRING = "comment";
 
   /** text node test string. */
-  private static final String NODETYPE_TEXT_STRING = "text";
+  static final String NODETYPE_TEXT_STRING = "text";
 
   /** processing-instruction node test string. */
   private static final String NODETYPE_PI_STRING = "processing-instruction";
 
   /** Any node test string. */
-  private static final String NODETYPE_NODE_STRING = "node";
+  static final String NODETYPE_NODE_STRING = "node";
+  
+  /** xdm item type test string. */
+  static final String ITEM_TYPE_STRING = "item";
   
   /** Context item node test string. Added for XSLT 3.0. */
   private static final String NODETYPE_CONTEXT_ITEM_STRING = ".";
@@ -107,11 +110,14 @@ public class Keywords
   /** Document node test string. Added for XSLT 3.0. */
   private static final String NODETYPE_DOCUMENT_STRING = "document-node";
   
+  /** Element node test string. Added for XSLT 3.0. */
+  static final String NODETYPE_ELEMENT_STRING = "element";
+  
   /** Attribute node test string. Added for XSLT 3.0. */
-  private static final String NODETYPE_ATTRIBUTE_STRING = "attribute";
+  static final String NODETYPE_ATTRIBUTE_STRING = "attribute";
 
   /** Wildcard element string. */
-  private static final String NODETYPE_ANYELEMENT_STRING = "*";
+  static final String NODETYPE_ANYELEMENT_STRING = "*";
 
   /** current function string. */
   public static final String FUNC_CURRENT_STRING = "current";
@@ -510,6 +516,12 @@ public class Keywords
   /** xs:IDREF data type string. */
   public static final String XS_IDREF = "IDREF";
   
+  /** xs:NOTATION data type string. */
+  public static final String XS_NOTATION = "NOTATION";
+  
+  /** xs:numeric data type string. */
+  public static final String XS_NUMERIC = "numeric";
+  
   
   /** empty function string. */
   public static final String FUNC_EMPTY = "empty";
@@ -845,53 +857,43 @@ public class Keywords
    * XPath 3.1 language keywords, 'operator' names, and other 
    * symbols. This is a subset of XPath 3.1 language all 
    * such information.
-   */    
+   */
   
-  public static final String LET = "let";
+  public static final String MAP = "map", ARRAY = "array";
   
-  public static final String SOME = "some";
+  public static final String LET = "let", SOME = "some", EVERY = "every", SATISFIES = "satisfies", FOR = "for", RETURN = "return";
   
-  public static final String EVERY = "every";
+  public static final String IF = "if", THEN = "then", ELSE = "else";
   
-  public static final String FOR = "for";
-  
-  public static final String IF = "if";
+  public static final String TO = "to";
   
   public static final String NUMBER = "number";
   
   public static final String PERMUTE = "permute";
   
-  public static final String UNION = "union";
-  
-  public static final String INTERSECT = "intersect";
-  
-  public static final String EXCEPT = "except";
+  public static final String UNION = "union", INTERSECT = "intersect", EXCEPT = "except";
   
   public static final String NEXT = "next";        
   
   public static final String IS = "is";
   
+  public static final String FUNCTION = "function";
+  
+  public static final String PLUS = "+", MINUS = "-", MULT = "*", DIV = "div", MOD = "mod", IDIV = "idiv";
+  
   public static final String EQUAL = "=";
   
-  public static final String VC_EQ = "eq";
+  public static final String VC_EQ = "eq", VC_NE = "ne", VC_LT = "lt", VC_GT = "gt", VC_LE = "le", VC_GE = "ge";
   
-  public static final String VC_NE = "ne";
-  
-  public static final String VC_LT = "lt";
-  
-  public static final String VC_GT = "gt";
-  
-  public static final String VC_LE = "le";
-  
-  public static final String VC_GE = "ge";
+  public static final String AS = "as";
   
   public static final String COLLATION = "collation";
   
-  public static final String XPATH_ARROW_OP = "=>";
+  public static final String CASTABLE = "castable", CAST = "cast", TREAT = "treat", INSTANCE = "instance", OF = "of";
   
-  public static final String XPATH_SIMPLE_MAP_OP = "!";
+  public static final String EMPTY_SEQUENCE = "empty-sequence";
   
-  public static final String Q_MARK = "?";     
+  public static final String XPATH_ARROW_OP = "=>", XPATH_SIMPLE_MAP_OP = "!", Q_MARK = "?";    
 
   
   static {	  

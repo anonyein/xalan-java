@@ -1,10 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><testrun dateTime="2026-09-25T15:59:16Z" fail="14" name="map-merge" pass="16" run="30" skipped="1" statusUnknown="0">
+<?xml version="1.0" encoding="UTF-8"?><testrun dateTime="2026-11-25T10:11:36Z" fail="10" name="map-merge" pass="22" run="32" statusUnknown="0">
    <testResult status="pass" testName="map-merge-001"/>
    <testResult status="pass" testName="map-merge-002"/>
    <testResult status="pass" testName="map-merge-003-hof"/>
    <testResult status="pass" testName="map-merge-003"/>
    <testResult status="pass" testName="map-merge-004"/>
-   <testResult status="fail" testName="map-merge-005"/>
+   <testResult status="pass" testName="map-merge-005"/>
    <testResult status="pass" testName="map-merge-006"/>
    <testResult status="pass" testName="map-merge-006b"/>
    <testResult status="pass" testName="map-merge-006c"/>
@@ -12,9 +12,10 @@
    <testResult status="pass" testName="map-merge-006e"/>
    <testResult status="pass" testName="map-merge-006f"/>
    <testResult status="pass" testName="map-merge-007"/>
-   <testResult status="fail" testName="map-merge-008"/>
-   <testResult status="fail" testName="map-merge-009"/>
-   <testResult status="fail" testName="map-merge-010"/>
+   <testResult status="pass" testName="map-merge-008"/>
+   <testResult status="pass" testName="map-merge-009"/>
+   <testResult status="pass" testName="map-merge-010"/>
+   <testResult status="pass" testName="map-merge-011"/>
    <testResult status="fail" testName="map-merge-012"/>
    <testResult status="fail" testName="map-merge-013"/>
    <testResult status="pass" testName="map-merge-016"/>
@@ -28,6 +29,6 @@
    <testResult status="pass" testName="map-merge-024-hof"/>
    <testResult status="pass" testName="map-merge-024"/>
    <testResult status="fail" testName="map-merge-025"/>
-   <testResult status="skipped" testName="map-merge-026"/>
-   <testResult status="fail" testName="map-merge-027"/>
+   <testResult status="fail" testName="map-merge-026"/>
+   <testResult status="pass" testName="map-merge-027"/>
 </testrun>

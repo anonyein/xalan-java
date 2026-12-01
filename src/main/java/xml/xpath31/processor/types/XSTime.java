@@ -97,6 +97,7 @@ public class XSTime extends XSCalendarType {
         String refDate = "1955-07-12T";
         
         XSDateTime xsDateTime = XSDateTime.parseDateTime(refDate + strVal);
+        
         if (xsDateTime == null) {
            throw new TransformerException("XTTE0570 : The supplied string value '" + strVal + "' "
                                                                                    + "cannot be parsed to schema type 'time' value.");
@@ -450,8 +451,11 @@ public class XSTime extends XSCalendarType {
         			  tzEqual = true;
         		  }
         	  }
-        	  else {
-        		  tz = xctxt.getTimezone();  
+        	  else {        		            		          		          		         		  
+        		  String implicitTzStr = xctxt.getImplicitTimezoneStr();				
+      			  String str1 = XSDuration.getXsDurationStringFromTzString(implicitTzStr);
+      			  
+      			  tz = XSDuration.parseDuration(str1);
         	  }        	         		         		 
 
         	  try {
@@ -525,7 +529,7 @@ public class XSTime extends XSCalendarType {
      * @return                                  An xs:time value
      * @throws TransformerException
      */
-    private XSTime castToTime(XSAnyType xsAnyType) throws TransformerException {        
+    public static XSTime castToTime(XSAnyType xsAnyType) throws TransformerException {        
         
     	XSTime result = null;
         
@@ -533,8 +537,13 @@ public class XSTime extends XSCalendarType {
            result = (XSTime)xsAnyType;
         }        
         else if (xsAnyType instanceof XSDateTime) {
-           XSDateTime xsDateTime = (XSDateTime)xsAnyType;
-           result = new XSTime(xsDateTime.getCalendar(), xsDateTime.getTimezone());
+           XSDateTime xsDateTime = (XSDateTime)xsAnyType;           
+           String str1 = xsDateTime.stringValue();
+           
+           int idx = str1.indexOf('T');
+           str1 = str1.substring(idx + 1); 
+           
+           result = parseTime(str1);
         }
         else {
            result = parseTime(xsAnyType.stringValue());

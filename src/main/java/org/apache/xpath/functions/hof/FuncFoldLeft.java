@@ -34,7 +34,7 @@ import org.apache.xpath.axes.LocPathIterator;
 import org.apache.xpath.composite.XPathNamedFunctionReference;
 import org.apache.xpath.functions.XSL3FunctionService;
 import org.apache.xpath.functions.XSLFunctionBuilder;
-import org.apache.xpath.objects.InlineFunctionParameter;
+import org.apache.xpath.objects.XPathInlineFunctionParameter;
 import org.apache.xpath.objects.ResultSequence;
 import org.apache.xpath.objects.XMLNodeCursorImpl;
 import org.apache.xpath.objects.XObject;
@@ -79,20 +79,27 @@ public class FuncFoldLeft extends XPathHigherOrderBuiltinFunction {
         
         int contextNode = xctxt.getContextNode();
         
-        ResultSequence foldLeftFirstArgSeq = null;
+        ResultSequence foldLeftFirstArgSeq = new ResultSequence(); 
         
-        if (m_arg0 instanceof LocPathIterator) {
-        	foldLeftFirstArgSeq = new ResultSequence();         	
-        	XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)(getFunctionArgEffectiveValue(m_arg0, xctxt));
-        	DTMCursorIterator dtmCursorIter = xmlNodeCursorImpl.asIterator(xctxt, contextNode);
-        	int nextNode;
-        	while ((nextNode = dtmCursorIter.nextNode()) != DTM.NULL) {
-        	   XMLNodeCursorImpl xdmNode = new XMLNodeCursorImpl(nextNode, xctxt);
-        	   foldLeftFirstArgSeq.add(xdmNode);
+        XObject xObj = getFunctionArgEffectiveValue(m_arg0, xctxt);
+        
+        if (xObj instanceof XMLNodeCursorImpl) {
+        	XMLNodeCursorImpl xmlNodeCursorImpl = (XMLNodeCursorImpl)xObj;
+        	
+        	DTMCursorIterator dtmCursorIterator = xmlNodeCursorImpl.iter();
+        	
+        	int nextNode = DTM.NULL;
+        	
+        	while ((nextNode = dtmCursorIterator.nextNode()) != DTM.NULL) {
+        	   XMLNodeCursorImpl xmlNodeCursorImpl1 = new XMLNodeCursorImpl(nextNode, xctxt);
+        	   foldLeftFirstArgSeq.add(xmlNodeCursorImpl1);
         	}
         }
+        else if (xObj instanceof ResultSequence) {
+            foldLeftFirstArgSeq = (ResultSequence)xObj; 
+        }
         else {
-            foldLeftFirstArgSeq = constructSequenceFromXPathExpression(m_arg0, xctxt);
+        	foldLeftFirstArgSeq.add(xObj);
         }
         
         XObject foldLeftBaseVal = getFunctionArgEffectiveValue(m_arg1, xctxt);
@@ -137,7 +144,7 @@ public class FuncFoldLeft extends XPathHigherOrderBuiltinFunction {
         
         if (foldLeftInlineFuncArg != null) {
         	String inlineFnXPathStr = foldLeftInlineFuncArg.getFuncBodyXPathExprStr();
-        	List<InlineFunctionParameter> funcParamList = foldLeftInlineFuncArg.getFuncParamList();
+        	List<XPathInlineFunctionParameter> funcParamList = foldLeftInlineFuncArg.getFuncParamList();
 
         	if (funcParamList.size() == 2) {              
         		String funcItemFirstArgName = (funcParamList.get(0)).getParamName();
